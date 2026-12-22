@@ -361,7 +361,7 @@
       }
 
       const PIECE_MAP = { cavalo: 'n', bispo: 'b', torre: 'r', dama: 'q', rainha: 'q', rei: 'k', peao: 'p', piao: 'p', 'peão': 'p', 'pião': 'p' };
-      const CAPTURE_OPS = new Set(['toma', 'tomou', 'come', 'comeu', 'captura', 'capturou', 'pega', 'xis', 'x', 'versus', 'versos', 'contra']);
+      const CAPTURE_OPS = new Set(['toma', 'tomou', 'come', 'comeu', 'captura', 'capturou', 'pega', 'xis', 'x', 'versus', 'versos', 'contra', 'vs', 'comi', 'com', 'mata']);
       const AMBIG_COLS = new Set(['b', 'c', 'd', 'e', 'g']);
       const COL_MAP = { a: 'a', ah: 'a', b: 'b', be: 'b', 'bê': 'b', bi: 'b', c: 'c', ce: 'c', 'cê': 'c', se: 'c', si: 'c', d: 'd', de: 'd', 'dê': 'd', di: 'd', e: 'e', 'é': 'e', 'ê': 'e', eh: 'e', he: 'e', f: 'f', efe: 'f', 'éfe': 'f', g: 'g', ge: 'g', 'gê': 'g', ji: 'g', h: 'h', aga: 'h', 'agá': 'h', haga: 'h' };
       const ROW_MAP = { '1': '1', um: '1', uma: '1', '2': '2', dois: '2', duas: '2', '3': '3', tres: '3', 'três': '3', '4': '4', quatro: '4', '5': '5', cinco: '5', '6': '6', seis: '6', meia: '6', '7': '7', sete: '7', '8': '8', oito: '8' };
@@ -402,6 +402,8 @@
         if (pendingList.length) {
           const n = { '1': 0, um: 0, '2': 1, dois: 1, '3': 2, 'três': 2, '4': 3, quatro: 3 }[t.replace(/^(opção|número) /, '')];
           if (n !== undefined && pendingList[n]) { const mv = game.move(pendingList[n].san); limparPendencias(); if (mv) finishPlayerMove(mv, 'Escolha'); return true; }
+          const iguais = pendingList.filter(m => NOMES[m.piece] === t);
+          if (iguais.length === 1) { const mv = game.move(iguais[0].san); limparPendencias(); if (mv) finishPlayerMove(mv, 'Escolha'); return true; }
           if (/^(cancelar|não)$/.test(t)) { limparPendencias(); speak('Cancelado.'); return true; }
         }
         if (wantReset) {
@@ -419,7 +421,7 @@
           sel.value = modo[1] === 'blitz' ? 'continuo' : modo[1].startsWith('r') ? 'seletivo' : 'sempre';
           sel.dispatchEvent(new Event('change')); speak('Modo ' + modo[1]); return true;
         }
-        return false;
+        return game.game_over();
       }
 
       function parseVoice(chessInst, rawPhrase, mode = 'seletivo', confidence = 0.94) {
@@ -450,9 +452,9 @@
         }
 
         const squares = extractSquares(tokens, txt);
-        if (prefersCapture && attacker && targetPiece && squares.length === 0) {
-          const caps = legal.filter(m => Boolean(m.captured) && m.piece === attacker && m.captured === targetPiece);
-          return { kind: 'MOVE', norm: `${attacker.toUpperCase()}x${targetPiece.toUpperCase()}`, prefersCapture: true, candidates: caps, hasAmbiguity: caps.length > 1, missingCapture: caps.length === 0, confidence };
+        if (prefersCapture && (attacker || targetPiece) && squares.length === 0) {
+          const caps = legal.filter(m => Boolean(m.captured) && (!attacker || m.piece === attacker) && (!targetPiece || m.captured === targetPiece));
+          return { kind: 'MOVE', norm: `${attacker || ''}x${targetPiece || ''}`, prefersCapture: true, candidates: caps, hasAmbiguity: caps.length > 1, missingCapture: caps.length === 0, confidence };
         }
 
         if (squares.length >= 2 && !prefersCapture) {
@@ -552,10 +554,21 @@
         }
       }
 
+      function avisarFim() {
+        if (!game.game_over()) return;
+        const texto = game.in_checkmate() ? (game.turn() === 'b' ? '🏆 Você venceu!<br>As brancas ganharam' : 'As pretas ganharam') : 'Empate';
+        const aviso = document.createElement('div');
+        aviso.setAttribute('role', 'alert');
+        aviso.style.cssText = 'position:fixed;top:40%;left:8%;right:8%;z-index:99;padding:28px 16px;border-radius:16px;background:#f5f4f0;color:#1a1917;font-size:1.7rem;font-weight:800;text-align:center;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)';
+        aviso.innerHTML = texto;
+        document.body.appendChild(aviso);
+        setTimeout(() => aviso.remove(), 6000);
+      }
+
       function finishPlayerMove(mv, source) {
         lastMove = { from: mv.from, to: mv.to }; renderBoard(); startClock();
         document.getElementById('dbgDecision').textContent = `EXEC (${mv.san})`; setFeedback(`Executado: ${mv.san}`, `Fonte: ${source}`, '');
-        log(`${source}: ${mv.san}`); if (!game.game_over() && document.getElementById('aiToggle').checked && game.turn() === 'b') scheduleAI();
+        log(`${source}: ${mv.san}`); avisarFim(); if (!game.game_over() && document.getElementById('aiToggle').checked && game.turn() === 'b') scheduleAI();
       }
 
       function scheduleAI() {
@@ -566,7 +579,7 @@
           const caps = moves.filter(m => m.captured);
           const pool = caps.length && Math.random() < 0.5 ? caps : moves;
           const mv = game.move(pool[Math.floor(Math.random() * pool.length)].san);
-          if (mv) { lastMove = { from: mv.from, to: mv.to }; renderBoard(); log(`BOT: ${mv.san}`); }
+          if (mv) { lastMove = { from: mv.from, to: mv.to }; renderBoard(); log(`BOT: ${mv.san}`); avisarFim(); }
         }, 550);
       }
 
