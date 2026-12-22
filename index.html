@@ -482,7 +482,7 @@
         }
 
         const sameRankAmb = new Set(legal.filter(m => m.to[1] === row && AMBIG_COLS.has(m.to[0]) && (!attacker || m.piece === attacker)).map(m => m.to[0]));
-        const hasAmbiguity = fallbackAmbig || (col && AMBIG_COLS.has(col) && sameRankAmb.size > 1 && mode === 'seletivo');
+        const hasAmbiguity = fallbackAmbig;
 
         return { kind: 'MOVE', norm: `${attacker ? attacker.toUpperCase() : ''}${prefersCapture ? 'x' : ''}${toSq || row}`, prefersCapture, candidates, hasAmbiguity, missingCapture, confidence };
       }
@@ -534,7 +534,7 @@
           setFeedback(`Bloqueado: "${rawPhrase}"`, 'Sem captura legal nesse destino.', 'err'); document.getElementById('dbgDecision').textContent = 'SEM_CAPTURA'; speak('Não há captura legal nesse destino.'); return;
         }
         if (!res.candidates || !res.candidates.length) {
-          setFeedback(`Bloqueado: "${rawPhrase}"`, res.isCastle ? 'Roque indisponível nesta posição.' : 'Lance ilegal ou não reconhecido.', 'err'); document.getElementById('dbgDecision').textContent = 'ILEGAL'; speak('Lance não disponível.'); return;
+          setFeedback(`Bloqueado: "${rawPhrase}"`, res.isCastle ? 'Roque indisponível nesta posição.' : 'Lance ilegal ou não reconhecido.', 'err'); document.getElementById('dbgDecision').textContent = 'ILEGAL'; speak('Repita.'); return;
         }
         const primary = res.candidates[0];
         if (res.candidates.length > 1) {
@@ -543,7 +543,7 @@
           elConfirmSan.textContent = lista.join(' | '); elConfirmBox.classList.add('show');
           setFeedback('Qual lance?', lista.join('<br>'), 'warn'); speak(lista.join('. ') + '. Diga o número.'); return;
         }
-        const needsConfirm = mode === 'sempre' || (mode === 'seletivo' && (res.candidates.length > 1 || res.hasAmbiguity || res.prefersCapture || confidence < 0.85)) || (mode === 'continuo' && res.candidates.length > 1);
+        const needsConfirm = mode === 'sempre' || (mode === 'seletivo' && (res.candidates.length > 1 || res.hasAmbiguity || confidence < 0.85)) || (mode === 'continuo' && res.candidates.length > 1);
         if (needsConfirm) {
           pendingMove = primary; elConfirmSan.textContent = res.candidates.map(m => m.san).join(' / '); elConfirmBox.classList.add('show');
           document.getElementById('dbgDecision').textContent = 'CONFIRMAR'; setFeedback(`Confirmar: ${primary.san}`, `De "${rawPhrase}" — diga "confirmar" ou "cancelar".`, 'warn'); speak(`Confirmar ${falado(primary)}?`);
@@ -555,7 +555,7 @@
       function finishPlayerMove(mv, source) {
         lastMove = { from: mv.from, to: mv.to }; renderBoard(); startClock();
         document.getElementById('dbgDecision').textContent = `EXEC (${mv.san})`; setFeedback(`Executado: ${mv.san}`, `Fonte: ${source}`, '');
-        log(`${source}: ${mv.san}`); speak(falado(mv), () => { maybeStartSTT(); if (!game.game_over() && document.getElementById('aiToggle').checked && game.turn() === 'b') scheduleAI(); });
+        log(`${source}: ${mv.san}`); if (!game.game_over() && document.getElementById('aiToggle').checked && game.turn() === 'b') scheduleAI();
       }
 
       function scheduleAI() {
@@ -566,7 +566,7 @@
           const caps = moves.filter(m => m.captured);
           const pool = caps.length && Math.random() < 0.5 ? caps : moves;
           const mv = game.move(pool[Math.floor(Math.random() * pool.length)].san);
-          if (mv) { lastMove = { from: mv.from, to: mv.to }; renderBoard(); log(`BOT: ${mv.san}`); speak(`Adversário: ${falado(mv)}`, () => maybeStartSTT()); }
+          if (mv) { lastMove = { from: mv.from, to: mv.to }; renderBoard(); log(`BOT: ${mv.san}`); }
         }, 550);
       }
 
@@ -575,7 +575,7 @@
         if (voiceActive) {
           if (!recognition) recognition = setupSTT();
           elOneBtn.textContent = '⏹ Pausar escuta'; elOneBtn.classList.add('active');
-          speak('Escuta iniciada.', () => maybeStartSTT());
+          maybeStartSTT();
         } else {
           stopSTT(); if ('speechSynthesis' in window) window.speechSynthesis.cancel();
           elOneBtn.textContent = '🎙️ Iniciar escuta por voz'; elOneBtn.classList.remove('active'); setMicUI('', 'Pausado');
