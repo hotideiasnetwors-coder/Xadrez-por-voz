@@ -153,7 +153,7 @@
     <main class="grid">
       <section class="board-col">
         <div class="player-bar">
-          <span>♚ BOT Local (1500)</span>
+          <span id="botNome">♚ Stockfish (fácil)</span>
           <span id="clockBlack" class="clock">10:00</span>
         </div>
         <div id="board" class="board-wrap" aria-label="Tabuleiro de xadrez"></div>
@@ -393,6 +393,7 @@
       function fecharTempo() { if (timeUp) timeUp.remove(); timeUp = null; }
       function tempoAcabou() {
         const meu = (myColor === 'w' ? whiteSec : blackSec) === 0;
+        if (camp) { clearTimeout(aiTimer); resultado(meu ? 'd' : 'v'); return; }
         timeUp = document.createElement('div');
         timeUp.setAttribute('role', 'alert');
         timeUp.style.cssText = 'position:fixed;top:30%;left:8%;right:8%;z-index:99;padding:28px 16px;border-radius:16px;background:#f5f4f0;color:#1a1917;font-size:1.5rem;font-weight:800;text-align:center;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)';
@@ -409,8 +410,61 @@
       }
       function limparPendencias() { pendingList = []; pendingMove = null; elConfirmBox.classList.remove('show'); }
 
+      let camp = null, tela = null, estadoTela = '', contado = false;
+      const salvar = () => { try { localStorage.setItem('camp', JSON.stringify(camp)); } catch (_) {} };
+      const lerCamp = () => { try { return JSON.parse(localStorage.getItem('camp')); } catch (_) { return null; } };
+      function fechar() { if (tela) tela.remove(); tela = null; estadoTela = ''; }
+      function escada() {
+        return [5, 4, 3, 2, 1].map(n => `<div style="margin:4px ${(5 - n) * 6}px;padding:8px;border-radius:10px;background:${camp && n < camp.n ? '#d4a017' : camp && n === camp.n ? '#4d7a2a' : '#45413c'}">${n}. ${NOME_NIVEL[n]}${camp && n === camp.n ? ' ' + '★'.repeat(camp.v) + '☆'.repeat(2 - camp.v) : ''}</div>`).join('');
+      }
+      function mostrar(estado, html, botoes) {
+        fechar(); estadoTela = estado;
+        tela = document.createElement('div'); tela.setAttribute('role', 'dialog');
+        tela.style.cssText = 'position:fixed;inset:0;z-index:100;overflow:auto;padding:24px 16px;background:#1a1917;color:#f5f4f0;text-align:center;font-size:1.3rem;font-weight:700';
+        tela.innerHTML = html;
+        const botao = (texto, acao) => { const b = document.createElement('button'); b.textContent = texto; b.style.cssText = 'display:block;width:100%;margin:10px 0;padding:14px;border:0;border-radius:12px;background:#f5f4f0;color:#1a1917;font:inherit'; b.onclick = acao; tela.appendChild(b); };
+        botoes.forEach(([texto, cmd]) => botao(texto, () => comandoDeVoz(cmd)));
+        if (!voiceActive) botao('🎙️ Ligar a voz', (e) => { elOneBtn.click(); e.target.remove(); });
+        document.body.appendChild(tela);
+      }
+      function menu() { camp = null; mostrarNivel(); mostrar('inicio', '<h2>Xadrez por Voz</h2>', [['🏆 Campeonato', 'campeonato'], ['♟ Jogar livre', 'jogar livre']]); }
+      function escolherNivel() {
+        const salvo = lerCamp();
+        mostrar('nivel', `<h2>🏆 Campeonato</h2><p>Diga o nível inicial: um a cinco${salvo ? ', ou continuar' : ''}.</p>`,
+          [...(salvo ? [['▶ Continuar', 'continuar']] : []), ...[1, 2, 3, 4, 5].map(n => [`${n}. ${NOME_NIVEL[n]}`, String(n)])]);
+      }
+      function partida(cor) { myColor = cor; contado = false; limparPendencias(); if (camp) { nivel = camp.n; camp.cor = cor; salvar(); } mostrarNivel(); fechar(); document.getElementById('resetBtn').click(); }
+      function resultado(res) {
+        if (contado) return; contado = true;
+        let titulo = res === 'v' ? '🎉 Você venceu!' : res === 'd' ? 'O computador venceu' : 'Empate';
+        if (camp) {
+          if (res === 'v' && ++camp.v >= 2) {
+            if (camp.n < 5) { camp.n++; camp.v = 0; titulo = `🏆 Parabéns! Você subiu para ${NOME_NIVEL[camp.n]}`; }
+            else { camp.v = 2; titulo = '👑 Parabéns! Você é o campeão!'; }
+          }
+          salvar();
+        }
+        mostrar('resultado', `<h2>${titulo}</h2>${camp ? escada() : ''}<p>Diga continuar ou menu.</p>`, [['▶ Continuar', 'continuar'], ['Menu', 'menu']]);
+      }
+      function comandoDeMenu(t) {
+        const n = { '1': 1, um: 1, '2': 2, dois: 2, '3': 3, 'três': 3, '4': 4, quatro: 4, '5': 5, cinco: 5 }[t.replace(/^nível /, '')];
+        if (t === 'menu') menu();
+        else if (estadoTela === 'inicio' && t === 'campeonato') escolherNivel();
+        else if (estadoTela === 'inicio' && /^(jogar livre|jogo livre|livre)$/.test(t)) { camp = null; partida(myColor); }
+        else if (estadoTela === 'nivel' && (n || t === 'continuar')) {
+          const salvo = lerCamp();
+          if (n) { camp = { n, v: 0 }; partida(Math.random() < 0.5 ? 'w' : 'b'); }
+          else if (salvo) { camp = salvo; partida(camp.cor); }
+        }
+        else if (estadoTela === 'resultado' && t === 'continuar') partida(myColor === 'w' ? 'b' : 'w');
+        else speak('');
+        return true;
+      }
+
       function comandoDeVoz(raw) {
         const t = raw.toLowerCase().replace(/[.,!?]/g, '').trim();
+        if (tela || t === 'menu') return comandoDeMenu(t);
+        if (camp && /^(desfazer|voltar lance|jogar .*)$/.test(t)) { speak(''); return true; }
         if (timeUp) {
           if (/^(continuar|continua|sim)$/.test(t)) { fecharTempo(); semRelogio = true; }
           else if (/^(nova partida|reiniciar)$/.test(t)) { limparPendencias(); document.getElementById('resetBtn').click(); }
@@ -429,6 +483,8 @@
           if (/^(confirmar|sim)$/.test(t)) { limparPendencias(); document.getElementById('resetBtn').click(); speak('Nova partida.'); return true; }
           if (/^(cancelar|não)$/.test(t)) { speak('Cancelado.'); return true; }
         }
+        const nv = !camp && t.match(/^(nível )?(fácil|médio|difícil)$/);
+        if (nv) { nivel = { 'fácil': 1, 'médio': 3, 'difícil': 5 }[nv[2]]; try { localStorage.setItem('nivel', nivel); } catch (_) {} mostrarNivel(); setFeedback('Nível ' + nivel, 'Vale já no próximo lance.'); return true; }
         const cor = t.match(/^jogar (de |com )?(as )?(pretas|brancas)$/);
         if (cor) { myColor = cor[3] === 'pretas' ? 'b' : 'w'; limparPendencias(); document.getElementById('resetBtn').click(); speak(''); return true; }
         if (/^(nova partida|reiniciar)$/.test(t)) { wantReset = true; setFeedback('Nova partida?', 'Diga confirmar ou cancelar.', 'warn'); speak('Começar nova partida? Diga confirmar ou cancelar.'); return true; }
@@ -576,14 +632,7 @@
       }
 
       function avisarFim() {
-        if (!game.game_over()) return;
-        const texto = game.in_checkmate() ? (game.turn() !== myColor ? '🏆 Você venceu!' : 'O computador venceu') : 'Empate';
-        const aviso = document.createElement('div');
-        aviso.setAttribute('role', 'alert');
-        aviso.style.cssText = 'position:fixed;top:40%;left:8%;right:8%;z-index:99;padding:28px 16px;border-radius:16px;background:#f5f4f0;color:#1a1917;font-size:1.7rem;font-weight:800;text-align:center;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)';
-        aviso.innerHTML = texto;
-        document.body.appendChild(aviso);
-        setTimeout(() => aviso.remove(), 6000);
+        if (game.game_over()) resultado(game.in_checkmate() ? (game.turn() !== myColor ? 'v' : 'd') : 'e');
       }
 
       function finishPlayerMove(mv, source) {
@@ -592,17 +641,46 @@
         log(`${source}: ${mv.san}`); avisarFim(); if (!game.game_over() && document.getElementById('aiToggle').checked && game.turn() !== myColor) scheduleAI();
       }
 
+      const NIVEIS = { 1: [0, 1], 2: [2, 3], 3: [5, 5], 4: [9, 8], 5: [14, 11] };
+      const NOME_NIVEL = ['', '♟ Peão', '♞ Cavalo', '♝ Bispo', '♜ Torre', '♛ Dama'];
+      let nivel = 1, motor = null, pedidos = [], reserva = null;
+      try { const n = localStorage.getItem('nivel'); if (NIVEIS[n]) nivel = n; } catch (_) {}
+      try {
+        const url = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
+        motor = new Worker(URL.createObjectURL(new Blob([`importScripts('${url}');`], { type: 'text/javascript' })));
+        motor.onerror = () => { motor = null; setFeedback('Stockfish não carregou', 'Jogando no modo simples.', 'warn'); };
+        motor.onmessage = (e) => {
+          const m = String(e.data).match(/^bestmove (\w\d)(\w\d)(\w)?/);
+          if (!m) return;
+          clearTimeout(reserva);
+          if (pedidos.shift() === game.fen()) jogarAdversario({ from: m[1], to: m[2], promotion: m[3] || 'q' });
+        };
+        motor.postMessage('uci');
+      } catch (_) { motor = null; }
+
+      function mostrarNivel() { const el = document.getElementById('botNome'); if (el) el.textContent = `${camp ? '🏆 ' : ''}Stockfish ${NOME_NIVEL[nivel]}`; }
+      function jogarAdversario(lance) {
+        if (!game || game.game_over() || game.turn() === myColor) return;
+        const mv = game.move(lance);
+        if (mv) { lastMove = { from: mv.from, to: mv.to }; renderBoard(); startClock(); log(`BOT: ${mv.san}`); avisarFim(); }
+      }
+      function lanceAleatorio() { const l = game.moves(); jogarAdversario(l[Math.floor(Math.random() * l.length)]); }
+
       function scheduleAI() {
-        clearTimeout(aiTimer);
+        clearTimeout(aiTimer); clearTimeout(reserva);
         aiTimer = setTimeout(() => {
           if (!game || game.game_over() || game.turn() === myColor) return;
-          const moves = game.moves({ verbose: true }); if (!moves.length) return;
-          const caps = moves.filter(m => m.captured);
-          const pool = caps.length && Math.random() < 0.5 ? caps : moves;
-          const mv = game.move(pool[Math.floor(Math.random() * pool.length)].san);
-          if (mv) { lastMove = { from: mv.from, to: mv.to }; renderBoard(); startClock(); log(`BOT: ${mv.san}`); avisarFim(); }
-        }, 550);
+          if (!motor) return lanceAleatorio();
+          const [forca, prof] = NIVEIS[nivel];
+          pedidos.push(game.fen());
+          motor.postMessage('setoption name Skill Level value ' + forca);
+          motor.postMessage('position fen ' + game.fen());
+          motor.postMessage(`go depth ${prof} movetime 2000`);
+          reserva = setTimeout(() => { pedidos = []; setFeedback('Stockfish não respondeu', 'Lance simples usado.', 'warn'); lanceAleatorio(); }, 12000);
+        }, 400);
       }
+      mostrarNivel();
+      setTimeout(menu, 0);
 
       elOneBtn.addEventListener('click', () => {
         voiceActive = !voiceActive;
