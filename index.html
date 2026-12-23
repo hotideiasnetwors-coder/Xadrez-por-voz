@@ -447,7 +447,18 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         mostrar('nivel', `<h2>🏆 Safári do Xadrez</h2><p>Diga o nível inicial: um a cinco${salvo ? ', ou continuar' : ''}.</p>`,
           [...(salvo ? [['▶ Continuar', 'continuar']] : []), ...[1, 2, 3, 4, 5].map(n => [`${n}. ${NOME_NIVEL[n]}`, String(n)])]);
       }
-      function partida(cor) { erros = 0; myColor = cor; contado = false; limparPendencias(); if (camp) { nivel = camp.n; camp.cor = cor; salvar(); } mostrarNivel(); fechar(); document.getElementById('resetBtn').click(); }
+      function partida(cor) { erros = 0; errosLista = []; myColor = cor; contado = false; limparPendencias(); if (camp) { nivel = camp.n; camp.cor = cor; salvar(); } mostrarNivel(); fechar(); document.getElementById('resetBtn').click(); }
+      let ultimoResultado = null;
+      const limpo = (x) => String(x).replace(/[<>&]/g, '');
+      function verErros() {
+        const itens = errosLista.map(e => `<div class="nivel" style="display:block;font-family:Outfit,sans-serif">❌ Você disse: <b>${limpo(e.dito)}</b><br>${e.certo ? `✅ Depois funcionou: <b style="color:#4ade80">${limpo(e.certo)}</b>` : e.tipo === 'IMPRECISO' ? 'Havia duas opções: diga de onde para onde.' : 'Diga a peça e a casa.'}</div>`).join('');
+        mostrar('erros', `<h2>Erros de voz</h2>${itens || '<p>Nenhum erro. Parabéns!</p>'}<p>Diga voltar.</p>`, [['Voltar', 'voltar']]);
+      }
+      function telaResultado() {
+        const [titulo] = ultimoResultado;
+        mostrar('resultado', `<h2>${titulo}</h2>${camp ? escada() : ''}<p>Diga continuar, ver erros ou menu.</p>`, [['▶ Continuar', 'continuar'], [`Ver erros de voz (${erros})`, 'ver erros'], ['Menu', 'menu'], ['⬇ Baixar registro', 'baixar registro']]);
+      }
+
       function resultado(res) {
         if (contado) return; contado = true;
         const motivo = game.in_threefold_repetition() ? 'por repetição' : game.in_stalemate() ? 'por afogamento' : game.insufficient_material() ? 'por falta de peças' : game.in_draw() ? 'pela regra dos 50 lances' : '';
@@ -460,11 +471,20 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
           }
           salvar();
         }
-        mostrar('resultado', `<h2>${titulo}</h2><p>${med(1, 56)} × ${erros}</p>${camp ? escada() : ''}<p>Diga continuar ou menu.</p>`, [['▶ Continuar', 'continuar'], ['Menu', 'menu'], ['⬇ Baixar registro', 'baixar registro']]);
+        ultimoResultado = [titulo];
+        const cor = res === 'e' ? '' : (res === 'v') === (myColor === 'w') ? 'As brancas ganharam' : 'As pretas ganharam';
+        const pop = document.createElement('div');
+        pop.setAttribute('role', 'alert');
+        pop.style.cssText = 'position:fixed;top:32%;left:8%;right:8%;z-index:102;padding:22px 16px;border-radius:16px;background:rgba(20,19,17,.94);color:#f5f4f0;border:2px solid #e8c56a;text-align:center;font:800 1.4rem Cinzel,serif';
+        pop.innerHTML = `${res === 'v' ? '🎉 Parabéns, você ganhou!' : res === 'd' ? 'Você perdeu' : 'Empate ' + motivo}<br><small style="color:#e8c56a">${cor}</small>`;
+        document.body.appendChild(pop); esperando = true;
+        setTimeout(() => { pop.remove(); esperando = false; telaResultado(); }, 4500);
       }
       function comandoDeMenu(t) {
         const n = { '1': 1, um: 1, '2': 2, dois: 2, '3': 3, 'três': 3, '4': 4, quatro: 4, '5': 5, cinco: 5 }[t.replace(/^nível /, '')];
         if (t === 'menu') menu();
+        else if (estadoTela === 'resultado' && /^(ver )?erros$/.test(t)) verErros();
+        else if (estadoTela === 'erros' && t === 'voltar') telaResultado();
         else if (estadoTela === 'inicio' && /^(campeonato|safári|safari|safári do xadrez)$/.test(t)) escolherNivel();
         else if (estadoTela === 'inicio' && /^(jogar livre|jogo livre|livre)$/.test(t)) { camp = null; partida(myColor); }
         else if (estadoTela === 'nivel' && (n || t === 'continuar')) {
@@ -480,6 +500,7 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
       function comandoDeVoz(raw) {
         const t = raw.toLowerCase().replace(/[.,!?]/g, '').trim();
         if (/^baixar (o )?registro$/.test(t)) { baixarRegistro(); return true; }
+        if (esperando) return true;
         if (tela || t === 'menu') return comandoDeMenu(t);
         if (camp && /^(desfazer|voltar lance|jogar .*)$/.test(t)) { speak(''); return true; }
         if (timeUp) {
@@ -518,12 +539,21 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
       }
 
       function parseVoice(chessInst, rawPhrase, mode = 'seletivo', confidence = 0.94) {
-        const txt = normalizePT(rawPhrase.replace(/\u200B/g, '').replace(/\bs ?([1-8])\b/gi, 'e$1'));
+        const txt = normalizePT(rawPhrase.replace(/\u200B/g, '').replace(/\bs ?([1-8])\b/gi, 'e$1').replace(/\b8([1-8])\b/g, 'e$1'));
         const tokens = txt.split(' ');
         const legal = chessInst.moves({ verbose: true });
 
         if (pendingMove && /\b(confirmar|sim|pode|ok|isso)\b/.test(txt)) return { kind: 'CONFIRM', norm: 'CONFIRMAR', prefersCapture: false, candidates: [pendingMove] };
         if (pendingMove && /\b(cancelar|nao|não|corrigir)\b/.test(txt)) return { kind: 'CANCEL', norm: 'CANCELAR', prefersCapture: false, candidates: [] };
+
+        const casas = extractSquares(tokens, txt), destino = casas[casas.length - 1];
+        let promos = legal.filter(m => m.promotion && m.to === destino);
+        const peca = tokens.map(x => PIECE_MAP[x]).filter(x => x && x !== 'p' && x !== 'k').pop();
+        if (promos.length && (!peca || /pe[aã]o|pi[aã]o|vira|igual|promov/.test(txt) || !legal.some(m => m.piece === peca && m.to === destino))) {
+          if (casas.length > 1) promos = promos.filter(m => m.from === casas[0]);
+          const escolha = promos.filter(m => m.promotion === (peca || 'q'));
+          return { kind: 'MOVE', norm: `${destino}=${peca || 'q'}`, prefersCapture: false, candidates: escolha, hasAmbiguity: false, missingCapture: false, confidence };
+        }
 
         const isLongCastle = /(roque|rock|roq).*(grande|longo|maior)|0\s*0\s*0|o\s*o\s*o|ou\s*ou\s*ou|zero\s*zero\s*zero/.test(txt);
         const isShortCastle = /(roque|rock|roq).*(pequeno|curto|menor)|\b0\s*0\b|\bo\s*o\b|\bou\s*ou\b|zero\s*zero/.test(txt);
@@ -616,7 +646,8 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
           const feito = game.history().length > antes;
           const resp = /^(confirmar|sim|cancelar|não)\b/i.test(rawPhrase) || pendingMove;
           const tipo = feito ? 'OK ' + game.history()[antes] : pendingList.length ? 'IMPRECISO' : resp ? 'CONFIRMAÇÃO' : 'IMPOSSÍVEL';
-          if (tipo === 'IMPRECISO' || tipo === 'IMPOSSÍVEL') { erros++; mostrarErros(); }
+          if (tipo === 'IMPRECISO' || tipo === 'IMPOSSÍVEL') { erros++; errosLista.push({ dito: rawPhrase, tipo, certo: null }); mostrarErros(); }
+          if (feito) errosLista.filter(e => !e.certo).forEach(e => e.certo = rawPhrase);
           anotar(`"${rawPhrase}" | ${tipo} | ${fen}`);
         }, 0);
         pendingList = [];
@@ -679,7 +710,7 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
           c(40,40,31,'#b86b1d') + c(40,42,20,'#f0b54a') + olhos + foc][n - 1];
         return `<svg width="${tam}" height="${tam}" viewBox="0 0 80 80" style="vertical-align:middle" role="img" aria-label="${NOME_NIVEL[n]}"><circle cx="40" cy="40" r="38" fill="#f6ead0" stroke="#b8860b" stroke-width="2.5"/>${d}</svg>`;
       }
-      let erros = 0, registro = [];
+      let erros = 0, registro = [], errosLista = [], esperando = false;
       try { registro = JSON.parse(localStorage.getItem('registro')) || []; } catch (_) {}
       function anotar(linha) { registro.push(`${new Date().toLocaleString('pt-BR')} | ${linha}`); registro = registro.slice(-600); try { localStorage.setItem('registro', JSON.stringify(registro)); } catch (_) {} }
       const elMic = document.createElement('button');
@@ -690,6 +721,7 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         let el = document.getElementById('capivaradas');
         if (!el) { el = document.createElement('div'); el.id = 'capivaradas'; el.className = 'barra'; el.style.left = '8px'; document.body.appendChild(el); }
         el.innerHTML = med(1, 32) + `voz <b>${erros}</b>`;
+        el.onclick = () => { if (contado && !esperando) verErros(); };
       }
       function baixarRegistro() {
         const a = document.createElement('a');
@@ -760,7 +792,7 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
       });
 
       document.getElementById('resetBtn').addEventListener('click', () => {
-        clearTimeout(aiTimer); clearInterval(clockInterval); clockInterval = null; fecharTempo(); semRelogio = false; erros = 0; mostrarErros();
+        clearTimeout(aiTimer); clearInterval(clockInterval); clockInterval = null; fecharTempo(); semRelogio = false; erros = 0; errosLista = []; mostrarErros();
         game.reset(); lastMove = null; selectedSq = null; pendingMove = null; elConfirmBox.classList.remove('show');
         const m = document.getElementById('modeSelect').value; whiteSec = MODE_CLOCKS[m]; blackSec = MODE_CLOCKS[m];
         renderBoard(); setFeedback('Tabuleiro reiniciado', myColor === 'w' ? 'Você joga de brancas.' : 'Você joga de pretas.'); if (myColor === 'b' && document.getElementById('aiToggle').checked) scheduleAI();
