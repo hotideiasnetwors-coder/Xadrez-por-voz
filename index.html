@@ -7,18 +7,18 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <style>
     :root {
-      --bg: #1a1917;
-      --card: #262421;
-      --card-2: #312e2b;
-      --border: #3d3a36;
-      --text: #f5f4f0;
-      --muted: #b5b0a8;
+      --bg: #f3e7c9;
+      --card: #fffaf0;
+      --card-2: #f0e2bd;
+      --border: #d6bd84;
+      --text: #2f2412;
+      --muted: #6b5a3a;
       --sq-light: #eeeed2;
       --sq-dark: #769656;
-      --accent: #81b64c;
-      --accent-dark: #5e8c32;
-      --sky: #38bdf8;
-      --amber: #f59e0b;
+      --accent: #2f6b34;
+      --accent-dark: #245428;
+      --sky: #075985;
+      --amber: #92400e;
       --danger: #e11d48;
       --hl-light: rgba(246, 246, 105, 0.55);
       --hl-dark: rgba(186, 202, 43, 0.65);
@@ -63,7 +63,7 @@
       padding: 8px 12px; font-size: 0.9rem;
     }
     .clock {
-      background: #141311; border: 1px solid var(--border); padding: 4px 10px;
+      background: #fffaf0; border: 1px solid var(--border); padding: 4px 10px;
       border-radius: 7px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800;
     }
     .clock.active { background: var(--sq-light); color: #1a1917; }
@@ -98,10 +98,10 @@
     }
     select { flex: 1; }
     .btn.ok { background: var(--accent-dark); border-color: var(--accent); }
-    .btn.warn { background: #92400e; border-color: var(--amber); }
-    .btn.cancel { background: #881337; border-color: var(--danger); }
+    .btn.warn { background: #fde3b0; border-color: var(--amber); }
+    .btn.cancel { background: #f9d0d9; border-color: var(--danger); }
 
-    .feedback { background: #171614; border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 12px; font-size: 0.86rem; }
+    .feedback { background: #fffaf0; border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 12px; font-size: 0.86rem; }
     .feedback.warn { border-left-color: var(--amber); }
     .feedback.err { border-left-color: var(--danger); }
     .feedback .muted { color: var(--muted); font-size: 0.78rem; margin-top: 4px; }
@@ -114,7 +114,7 @@
 
     .input-row { display: flex; gap: 6px; margin-top: 6px; }
     .input-row input {
-      flex: 1; background: #171614; border: 1px solid var(--border);
+      flex: 1; background: #fffaf0; border: 1px solid var(--border);
       border-radius: 9px; padding: 9px 11px; color: var(--text); font-size: 0.9rem;
     }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -125,16 +125,16 @@
     .chip:hover { border-color: var(--accent); }
 
     .dbg-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; font-size: 0.78rem; }
-    .dbg-cell { background: #171614; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; }
+    .dbg-cell { background: #fffaf0; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; }
     .dbg-val { font-family: ui-monospace, monospace; font-weight: 700; margin-top: 2px; word-break: break-word; }
 
     .log {
-      margin-top: 8px; background: #121110; border: 1px solid var(--border);
+      margin-top: 8px; background: #fffaf0; border: 1px solid var(--border);
       border-radius: 8px; padding: 8px; max-height: 190px; overflow-y: auto;
       font-family: ui-monospace, monospace; font-size: 0.75rem; line-height: 1.4; white-space: pre-wrap;
     }
-    .pass { color: #86efac; }
-    .fail { color: #fda4af; }
+    .pass { color: #166534; }
+    .fail { color: #9f1239; }
   </style>
 </head>
 <body>
@@ -153,12 +153,12 @@
     <main class="grid">
       <section class="board-col">
         <div class="player-bar">
-          <span>♚ BOT Local (1500)</span>
+          <span id="botNome">Capivara</span>
           <span id="clockBlack" class="clock">10:00</span>
         </div>
         <div id="board" class="board-wrap" aria-label="Tabuleiro de xadrez"></div>
         <div class="player-bar">
-          <span>♔ Você (Brancas) <small id="turnText" style="color:var(--muted);margin-left:6px;">• Sua vez</small></span>
+          <span>♔ Você <small id="turnText" style="color:var(--muted);margin-left:6px;">• Sua vez</small></span>
           <span id="clockWhite" class="clock active">10:00</span>
         </div>
         <div class="card">
@@ -300,19 +300,20 @@
       }
       function fmtClock(sec) { const s = Math.max(0, sec); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
       function renderClocks() {
-        document.getElementById('clockWhite').textContent = fmtClock(whiteSec);
-        document.getElementById('clockBlack').textContent = fmtClock(blackSec);
-        const wTurn = game && game.turn() === 'w';
+        document.getElementById('clockWhite').textContent = fmtClock(myColor === 'w' ? whiteSec : blackSec);
+        document.getElementById('clockBlack').textContent = fmtClock(myColor === 'w' ? blackSec : whiteSec);
+        const wTurn = game && game.turn() === myColor;
         document.getElementById('clockWhite').classList.toggle('active', wTurn);
         document.getElementById('clockBlack').classList.toggle('active', !wTurn);
       }
       function startClock() {
-        if (clockInterval || !game || game.game_over()) return;
+        if (clockInterval || semRelogio || timeUp || !game || game.game_over()) return;
         clockInterval = setInterval(() => {
           if (!game || game.game_over()) { clearInterval(clockInterval); clockInterval = null; return; }
           if (game.turn() === 'w') whiteSec = Math.max(0, whiteSec - 1);
           else blackSec = Math.max(0, blackSec - 1);
           renderClocks();
+          if (whiteSec === 0 || blackSec === 0) { clearInterval(clockInterval); clockInterval = null; tempoAcabou(); }
         }, 1000);
       }
 
@@ -323,15 +324,16 @@
         const b = game.board();
         for (let r = 0; r < 8; r++) {
           for (let c = 0; c < 8; c++) {
-            const sqName = files[c] + (8 - r);
+            const rr = myColor === 'w' ? r : 7 - r, cc = myColor === 'w' ? c : 7 - c;
+            const sqName = files[cc] + (8 - rr);
             const isLight = (r + c) % 2 === 0;
             const sq = document.createElement('div');
             sq.className = `sq ${isLight ? 'light' : 'dark'}`;
             if (lastMove && (lastMove.from === sqName || lastMove.to === sqName)) sq.classList.add('last-move');
             if (selectedSq === sqName) sq.classList.add('selected');
-            if (c === 0) { const rk = document.createElement('span'); rk.className = 'coord-r'; rk.textContent = String(8 - r); sq.appendChild(rk); }
-            if (r === 7) { const fl = document.createElement('span'); fl.className = 'coord-f'; fl.textContent = files[c]; sq.appendChild(fl); }
-            const p = b[r][c];
+            if (c === 0) { const rk = document.createElement('span'); rk.className = 'coord-r'; rk.textContent = String(8 - rr); sq.appendChild(rk); }
+            if (r === 7) { const fl = document.createElement('span'); fl.className = 'coord-f'; fl.textContent = files[cc]; sq.appendChild(fl); }
+            const p = b[rr][cc];
             if (p) sq.innerHTML += pieceSVG(p.color, p.type);
             sq.addEventListener('click', () => onSquareClick(sqName));
             elBoard.appendChild(sq);
@@ -344,13 +346,13 @@
           for (let i = 0; i < hist.length; i += 2) pairs.push(`${i / 2 + 1}. ${hist[i]}${hist[i + 1] ? ' ' + hist[i + 1] : ''}`);
           document.getElementById('historyBox').textContent = pairs.join('  ');
         }
-        document.getElementById('turnText').textContent = game.game_over() ? '• Fim de jogo' : (game.turn() === 'w' ? '• Sua vez (Brancas)' : '• Vez do BOT');
+        document.getElementById('turnText').textContent = game.game_over() ? '• Fim de jogo' : (game.turn() === myColor ? '• Sua vez' : '• Vez do BOT');
         renderClocks();
       }
 
       function onSquareClick(sq) {
         if (!game || game.game_over()) return;
-        if (document.getElementById('aiToggle').checked && game.turn() !== 'w') return;
+        if (document.getElementById('aiToggle').checked && game.turn() !== myColor) return;
         const piece = game.get(sq);
         if (!selectedSq) { if (piece && piece.color === game.turn()) { selectedSq = sq; renderBoard(); } return; }
         if (selectedSq === sq) { selectedSq = null; renderBoard(); return; }
@@ -361,7 +363,7 @@
       }
 
       const PIECE_MAP = { cavalo: 'n', bispo: 'b', torre: 'r', dama: 'q', rainha: 'q', rei: 'k', peao: 'p', piao: 'p', 'peão': 'p', 'pião': 'p' };
-      const CAPTURE_OPS = new Set(['toma', 'tomou', 'come', 'comeu', 'captura', 'capturou', 'pega', 'xis', 'x', 'versus', 'versos', 'contra']);
+      const CAPTURE_OPS = new Set(['toma', 'tomou', 'come', 'comeu', 'captura', 'capturou', 'pega', 'xis', 'x', 'versus', 'versos', 'contra', 'vs', 'comi', 'com', 'mata']);
       const AMBIG_COLS = new Set(['b', 'c', 'd', 'e', 'g']);
       const COL_MAP = { a: 'a', ah: 'a', b: 'b', be: 'b', 'bê': 'b', bi: 'b', c: 'c', ce: 'c', 'cê': 'c', se: 'c', si: 'c', d: 'd', de: 'd', 'dê': 'd', di: 'd', e: 'e', 'é': 'e', 'ê': 'e', eh: 'e', he: 'e', f: 'f', efe: 'f', 'éfe': 'f', g: 'g', ge: 'g', 'gê': 'g', ji: 'g', h: 'h', aga: 'h', 'agá': 'h', haga: 'h' };
       const ROW_MAP = { '1': '1', um: '1', uma: '1', '2': '2', dois: '2', duas: '2', '3': '3', tres: '3', 'três': '3', '4': '4', quatro: '4', '5': '5', cinco: '5', '6': '6', seis: '6', meia: '6', '7': '7', sete: '7', '8': '8', oito: '8' };
@@ -387,7 +389,18 @@
       }
 
       const NOMES = { k: 'rei', q: 'dama', r: 'torre', b: 'bispo', n: 'cavalo', p: 'peão' };
-      let pendingList = [], wantReset = false;
+      let pendingList = [], wantReset = false, myColor = 'w', timeUp = null, semRelogio = false;
+      function fecharTempo() { if (timeUp) timeUp.remove(); timeUp = null; }
+      function tempoAcabou() {
+        const meu = (myColor === 'w' ? whiteSec : blackSec) === 0;
+        if (camp) { clearTimeout(aiTimer); resultado(meu ? 'd' : 'v'); return; }
+        timeUp = document.createElement('div');
+        timeUp.setAttribute('role', 'alert');
+        timeUp.style.cssText = 'position:fixed;top:30%;left:8%;right:8%;z-index:99;padding:28px 16px;border-radius:16px;background:#f5f4f0;color:#1a1917;font-size:1.5rem;font-weight:800;text-align:center;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)';
+        timeUp.innerHTML = `⏰ ${meu ? 'Seu tempo acabou' : 'O tempo do computador acabou'}.<br>Deseja continuar?<br><br>Diga <u>continuar</u> ou <u>nova partida</u>`;
+        document.body.appendChild(timeUp);
+        speak('');
+      }
       function falado(m) {
         const fim = m.san.includes('#') ? ', xeque-mate' : m.san.includes('+') ? ', xeque' : '';
         if (m.san.startsWith('O-O-O')) return 'roque grande' + fim;
@@ -397,11 +410,75 @@
       }
       function limparPendencias() { pendingList = []; pendingMove = null; elConfirmBox.classList.remove('show'); }
 
+      let camp = null, tela = null, estadoTela = '', contado = false;
+      const salvar = () => { try { localStorage.setItem('camp', JSON.stringify(camp)); } catch (_) {} };
+      const lerCamp = () => { try { return JSON.parse(localStorage.getItem('camp')); } catch (_) { return null; } };
+      function fechar() { if (tela) tela.remove(); tela = null; estadoTela = ''; }
+      function escada() {
+        return [5, 4, 3, 2, 1].map(n => `<div style="margin:6px 0;padding:6px 10px;border-radius:16px;text-align:left;background:${camp && n < camp.n ? '#f0d488' : camp && n === camp.n ? '#cfe3bf' : '#fffaf0'}">${med(n, 44)} ${NOME_NIVEL[n]} ${'🐾'.repeat(n)}${camp && n === camp.n ? ' ' + '★'.repeat(camp.v) + '☆'.repeat(2 - camp.v) : ''}</div>`).join('');
+      }
+      function mostrar(estado, html, botoes) {
+        fechar(); estadoTela = estado;
+        tela = document.createElement('div'); tela.setAttribute('role', 'dialog');
+        tela.style.cssText = 'position:fixed;inset:0;z-index:100;overflow:auto;padding:24px 16px;background:#f3e7c9;color:#2f2412;text-align:center;font-size:1.3rem;font-weight:700';
+        tela.innerHTML = html;
+        const botao = (texto, acao) => { const b = document.createElement('button'); b.textContent = texto; b.style.cssText = 'display:block;width:100%;margin:10px 0;padding:14px;border:0;border-radius:24px;border:2px solid #b8860b;background:#fffaf0;color:#2f2412;font:inherit'; b.onclick = acao; tela.appendChild(b); };
+        botoes.forEach(([texto, cmd]) => botao(texto, () => comandoDeVoz(cmd)));
+        if (!voiceActive) botao('🎙️ Ligar a voz', (e) => { elOneBtn.click(); e.target.remove(); });
+        document.body.appendChild(tela);
+      }
+      function menu() { camp = null; mostrarNivel(); mostrar('inicio', `<h2>Xadrez por Voz</h2><p>${[1, 2, 3, 4, 5].map(n => med(n, 56)).join(' ')}</p>`, [['🏆 Safári do Xadrez', 'campeonato'], ['♟ Jogar livre', 'jogar livre']]); }
+      function escolherNivel() {
+        const salvo = lerCamp();
+        mostrar('nivel', `<h2>🏆 Safári do Xadrez</h2><p>Diga o nível inicial: um a cinco${salvo ? ', ou continuar' : ''}.</p>`,
+          [...(salvo ? [['▶ Continuar', 'continuar']] : []), ...[1, 2, 3, 4, 5].map(n => [`${n}. ${NOME_NIVEL[n]}`, String(n)])]);
+      }
+      function partida(cor) { erros = 0; myColor = cor; contado = false; limparPendencias(); if (camp) { nivel = camp.n; camp.cor = cor; salvar(); } mostrarNivel(); fechar(); document.getElementById('resetBtn').click(); }
+      function resultado(res) {
+        if (contado) return; contado = true;
+        const motivo = game.in_threefold_repetition() ? 'por repetição' : game.in_stalemate() ? 'por afogamento' : game.insufficient_material() ? 'por falta de peças' : game.in_draw() ? 'pela regra dos 50 lances' : '';
+        let titulo = res === 'v' ? '🎉 Você venceu!' : res === 'd' ? 'O computador venceu' : `Empate ${motivo}`;
+        anotar(`FIM | ${titulo.replace(/<[^>]*>/g, " ")} | capivaradas: ${erros} | ${game.pgn()}`);
+        if (camp) {
+          if (res === 'v' && ++camp.v >= 2) {
+            if (camp.n < 5) { camp.n++; camp.v = 0; titulo = `🏆 Parabéns! Você subiu para<br>${med(camp.n, 120)}<br>${NOME_NIVEL[camp.n]}`; }
+            else { camp.v = 2; titulo = '👑 Parabéns! Você é o campeão!'; }
+          }
+          salvar();
+        }
+        mostrar('resultado', `<h2>${titulo}</h2><p>${med(1, 56)} × ${erros}</p>${camp ? escada() : ''}<p>Diga continuar ou menu.</p>`, [['▶ Continuar', 'continuar'], ['Menu', 'menu'], ['⬇ Baixar registro', 'baixar registro']]);
+      }
+      function comandoDeMenu(t) {
+        const n = { '1': 1, um: 1, '2': 2, dois: 2, '3': 3, 'três': 3, '4': 4, quatro: 4, '5': 5, cinco: 5 }[t.replace(/^nível /, '')];
+        if (t === 'menu') menu();
+        else if (estadoTela === 'inicio' && /^(campeonato|safári|safari|safári do xadrez)$/.test(t)) escolherNivel();
+        else if (estadoTela === 'inicio' && /^(jogar livre|jogo livre|livre)$/.test(t)) { camp = null; partida(myColor); }
+        else if (estadoTela === 'nivel' && (n || t === 'continuar')) {
+          const salvo = lerCamp();
+          if (n) { camp = { n, v: 0 }; partida(Math.random() < 0.5 ? 'w' : 'b'); }
+          else if (salvo) { camp = salvo; partida(camp.cor); }
+        }
+        else if (estadoTela === 'resultado' && t === 'continuar') partida(myColor === 'w' ? 'b' : 'w');
+        else speak('');
+        return true;
+      }
+
       function comandoDeVoz(raw) {
         const t = raw.toLowerCase().replace(/[.,!?]/g, '').trim();
+        if (/^baixar (o )?registro$/.test(t)) { baixarRegistro(); return true; }
+        if (tela || t === 'menu') return comandoDeMenu(t);
+        if (camp && /^(desfazer|voltar lance|jogar .*)$/.test(t)) { speak(''); return true; }
+        if (timeUp) {
+          if (/^(continuar|continua|sim)$/.test(t)) { fecharTempo(); semRelogio = true; }
+          else if (/^(nova partida|reiniciar)$/.test(t)) { limparPendencias(); document.getElementById('resetBtn').click(); }
+          else speak('');
+          return true;
+        }
         if (pendingList.length) {
           const n = { '1': 0, um: 0, '2': 1, dois: 1, '3': 2, 'três': 2, '4': 3, quatro: 3 }[t.replace(/^(opção|número) /, '')];
           if (n !== undefined && pendingList[n]) { const mv = game.move(pendingList[n].san); limparPendencias(); if (mv) finishPlayerMove(mv, 'Escolha'); return true; }
+          const iguais = pendingList.filter(m => NOMES[m.piece] === t);
+          if (iguais.length === 1) { const mv = game.move(iguais[0].san); limparPendencias(); if (mv) finishPlayerMove(mv, 'Escolha'); return true; }
           if (/^(cancelar|não)$/.test(t)) { limparPendencias(); speak('Cancelado.'); return true; }
         }
         if (wantReset) {
@@ -409,7 +486,11 @@
           if (/^(confirmar|sim)$/.test(t)) { limparPendencias(); document.getElementById('resetBtn').click(); speak('Nova partida.'); return true; }
           if (/^(cancelar|não)$/.test(t)) { speak('Cancelado.'); return true; }
         }
-        if (/^(nova partida|reiniciar)$/.test(t)) { wantReset = true; speak('Começar nova partida? Diga confirmar ou cancelar.'); return true; }
+        const nv = !camp && t.match(/^(nível )?(fácil|médio|difícil)$/);
+        if (nv) { nivel = { 'fácil': 1, 'médio': 3, 'difícil': 5 }[nv[2]]; try { localStorage.setItem('nivel', nivel); } catch (_) {} mostrarNivel(); setFeedback('Nível ' + nivel, 'Vale já no próximo lance.'); return true; }
+        const cor = t.match(/^jogar (de |com )?(as )?(pretas|brancas)$/);
+        if (cor) { myColor = cor[3] === 'pretas' ? 'b' : 'w'; limparPendencias(); document.getElementById('resetBtn').click(); speak(''); return true; }
+        if (/^(nova partida|reiniciar)$/.test(t)) { wantReset = true; setFeedback('Nova partida?', 'Diga confirmar ou cancelar.', 'warn'); speak('Começar nova partida? Diga confirmar ou cancelar.'); return true; }
         if (/^(desfazer|voltar lance)$/.test(t)) { clearTimeout(aiTimer); limparPendencias(); document.getElementById('undoBtn').click(); speak('Lance desfeito.'); return true; }
         if (/^repetir$/.test(t)) { const h = game.history({ verbose: true }); speak(h.length ? falado(h[h.length - 1]) : 'Nenhum lance ainda.'); return true; }
         if (/^(parar|pausar)$/.test(t)) { elOneBtn.click(); return true; }
@@ -419,7 +500,7 @@
           sel.value = modo[1] === 'blitz' ? 'continuo' : modo[1].startsWith('r') ? 'seletivo' : 'sempre';
           sel.dispatchEvent(new Event('change')); speak('Modo ' + modo[1]); return true;
         }
-        return false;
+        return game.game_over() || (document.getElementById('aiToggle').checked && game.turn() !== myColor);
       }
 
       function parseVoice(chessInst, rawPhrase, mode = 'seletivo', confidence = 0.94) {
@@ -450,9 +531,9 @@
         }
 
         const squares = extractSquares(tokens, txt);
-        if (prefersCapture && attacker && targetPiece && squares.length === 0) {
-          const caps = legal.filter(m => Boolean(m.captured) && m.piece === attacker && m.captured === targetPiece);
-          return { kind: 'MOVE', norm: `${attacker.toUpperCase()}x${targetPiece.toUpperCase()}`, prefersCapture: true, candidates: caps, hasAmbiguity: caps.length > 1, missingCapture: caps.length === 0, confidence };
+        if (prefersCapture && (attacker || targetPiece) && squares.length === 0) {
+          const caps = legal.filter(m => Boolean(m.captured) && (!attacker || m.piece === attacker) && (!targetPiece || m.captured === targetPiece));
+          return { kind: 'MOVE', norm: `${attacker || ''}x${targetPiece || ''}`, prefersCapture: true, candidates: caps, hasAmbiguity: caps.length > 1, missingCapture: caps.length === 0, confidence };
         }
 
         if (squares.length >= 2 && !prefersCapture) {
@@ -474,27 +555,28 @@
         let candidates = prefersCapture ? caps : base;
         const missingCapture = prefersCapture && caps.length === 0 && base.length > 0;
 
-        let fallbackAmbig = false;
-        if (!candidates.length && !missingCapture && col && AMBIG_COLS.has(col)) {
-          const pool = legal.filter(m => m.to[1] === row && AMBIG_COLS.has(m.to[0]) && (!attacker || m.piece === attacker));
-          candidates = prefersCapture ? pool.filter(m => Boolean(m.captured)) : pool;
-          if (candidates.length) fallbackAmbig = true;
+        if (!attacker && !prefersCapture) candidates = candidates.filter(m => m.piece === 'p');
+        if (candidates.length > 1) {
+          const origem = tokens.find(t => /^[a-h]$/.test(t) && t !== col && candidates.some(m => m.from[0] === t));
+          if (origem) candidates = candidates.filter(m => m.from[0] === origem);
         }
-
-        const sameRankAmb = new Set(legal.filter(m => m.to[1] === row && AMBIG_COLS.has(m.to[0]) && (!attacker || m.piece === attacker)).map(m => m.to[0]));
-        const hasAmbiguity = fallbackAmbig;
+        const hasAmbiguity = false;
 
         return { kind: 'MOVE', norm: `${attacker ? attacker.toUpperCase() : ''}${prefersCapture ? 'x' : ''}${toSq || row}`, prefersCapture, candidates, hasAmbiguity, missingCapture, confidence };
       }
 
-      function speak(text, cb) {
-        if (!document.getElementById('ttsToggle').checked || !('speechSynthesis' in window)) { if (cb) cb(); return; }
-        clearTimeout(gateTimer); isSpeaking = true; stopSTT();
-        if (voiceActive) setMicUI('gate', 'Gate anti-eco');
-        window.speechSynthesis.cancel();
-        const ut = new SpeechSynthesisUtterance(text); ut.lang = 'pt-BR';
-        const done = () => { clearTimeout(gateTimer); gateTimer = setTimeout(() => { isSpeaking = false; if (cb) cb(); else maybeStartSTT(); }, 300); };
-        ut.onend = done; ut.onerror = done; window.speechSynthesis.speak(ut);
+      let audioCtx = null;
+      function speak(_texto, cb) {
+        if (document.getElementById('ttsToggle').checked) {
+          try {
+            audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+            audioCtx.resume();
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.frequency.value = 330; g.gain.value = 0.25; o.connect(g); g.connect(audioCtx.destination);
+            o.start(); o.stop(audioCtx.currentTime + 0.25);
+          } catch (_) {}
+        }
+        if (cb) cb(); else maybeStartSTT();
       }
 
       function setupSTT() {
@@ -515,6 +597,14 @@
       function handleCommand(rawPhrase, confidence = 0.95) {
         if (!game) return;
         if (comandoDeVoz(rawPhrase)) return;
+        const antes = game.history().length, fen = game.fen();
+        setTimeout(() => {
+          const feito = game.history().length > antes;
+          const resp = /^(confirmar|sim|cancelar|não)\b/i.test(rawPhrase) || pendingMove;
+          const tipo = feito ? 'OK ' + game.history()[antes] : pendingList.length ? 'IMPRECISO' : resp ? 'CONFIRMAÇÃO' : 'IMPOSSÍVEL';
+          if (tipo === 'IMPRECISO' || tipo === 'IMPOSSÍVEL') { erros++; mostrarErros(); }
+          anotar(`"${rawPhrase}" | ${tipo} | ${fen}`);
+        }, 0);
         pendingList = [];
         const mode = document.getElementById('modeSelect').value;
         const res = parseVoice(game, rawPhrase, mode, confidence);
@@ -552,23 +642,80 @@
         }
       }
 
+      function avisarFim() {
+        if (game.game_over()) resultado(game.in_checkmate() ? (game.turn() !== myColor ? 'v' : 'd') : 'e');
+      }
+
       function finishPlayerMove(mv, source) {
         lastMove = { from: mv.from, to: mv.to }; renderBoard(); startClock();
         document.getElementById('dbgDecision').textContent = `EXEC (${mv.san})`; setFeedback(`Executado: ${mv.san}`, `Fonte: ${source}`, '');
-        log(`${source}: ${mv.san}`); if (!game.game_over() && document.getElementById('aiToggle').checked && game.turn() === 'b') scheduleAI();
+        log(`${source}: ${mv.san}`); avisarFim(); if (!game.game_over() && document.getElementById('aiToggle').checked && game.turn() !== myColor) scheduleAI();
       }
 
-      function scheduleAI() {
-        clearTimeout(aiTimer);
-        aiTimer = setTimeout(() => {
-          if (!game || game.game_over() || game.turn() !== 'b') return;
-          const moves = game.moves({ verbose: true }); if (!moves.length) return;
-          const caps = moves.filter(m => m.captured);
-          const pool = caps.length && Math.random() < 0.5 ? caps : moves;
-          const mv = game.move(pool[Math.floor(Math.random() * pool.length)].san);
-          if (mv) { lastMove = { from: mv.from, to: mv.to }; renderBoard(); log(`BOT: ${mv.san}`); }
-        }, 550);
+      const NIVEIS = { 1: [0, 1], 2: [2, 3], 3: [5, 5], 4: [9, 8], 5: [14, 11] };
+      const NOME_NIVEL = ['', 'Capivara', 'Pangaré', 'Raposa', 'Pantera', 'Leão'];
+      function med(n, tam = 56) {
+        const c = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+        const olhos = c(30, 35, 2.5, '#24180f') + c(50, 35, 2.5, '#24180f'), foc = '<path d="M35 47h10l-5 6z" fill="#24180f"/>';
+        const d = [
+          c(26,23,6,'#7a5232') + c(54,23,6,'#7a5232') + '<rect x="22" y="23" width="36" height="40" rx="14" fill="#a8774a"/>' + olhos + c(35,52,2.5,'#24180f') + c(45,52,2.5,'#24180f'),
+          '<path d="M25 14l8 12h-10zM55 14l-8 12h10z" fill="#6b4a33"/><rect x="27" y="22" width="26" height="44" rx="13" fill="#8d6444"/><rect x="36" y="18" width="8" height="24" rx="4" fill="#3d2a1c"/>' + c(33,40,2.5,'#fff') + c(47,40,2.5,'#fff') + c(35,58,2,'#24180f') + c(45,58,2,'#24180f'),
+          '<path d="M18 16l18 12-18 12zM62 16l-18 12 18 12z" fill="#c8601e"/><path d="M18 34q22-18 44 0L40 64z" fill="#e0782c"/><path d="M27 45l13 19 13-19-13 5z" fill="#fff3e0"/>' + olhos + c(40,62,3,'#24180f'),
+          c(24,25,8,'#3b3f4a') + c(56,25,8,'#3b3f4a') + c(40,42,22,'#3b3f4a') + c(31,38,4,'#e2c14b') + c(49,38,4,'#e2c14b') + foc,
+          c(40,40,31,'#b86b1d') + c(40,42,20,'#f0b54a') + olhos + foc][n - 1];
+        return `<svg width="${tam}" height="${tam}" viewBox="0 0 80 80" style="vertical-align:middle" role="img" aria-label="${NOME_NIVEL[n]}"><circle cx="40" cy="40" r="38" fill="#f6ead0" stroke="#b8860b" stroke-width="2.5"/>${d}</svg>`;
       }
+      let erros = 0, registro = [];
+      try { registro = JSON.parse(localStorage.getItem('registro')) || []; } catch (_) {}
+      function anotar(linha) { registro.push(`${new Date().toLocaleString('pt-BR')} | ${linha}`); registro = registro.slice(-600); try { localStorage.setItem('registro', JSON.stringify(registro)); } catch (_) {} }
+      function mostrarErros() {
+        let el = document.getElementById('capivaradas');
+        if (!el) { el = document.createElement('div'); el.id = 'capivaradas'; el.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:12px;padding:6px;font-size:1.6rem;font-weight:800'; elConfirmBox.before(el); }
+        el.innerHTML = med(1, 48) + `<span aria-label="capivaradas">× ${erros}</span>`;
+      }
+      function baixarRegistro() {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([registro.join('\n')], { type: 'text/plain' }));
+        a.download = 'registro-xadrez.txt'; document.body.appendChild(a); a.click(); a.remove();
+      }
+      let nivel = 1, motor = null, pedidos = [], reserva = null;
+      try { const n = localStorage.getItem('nivel'); if (NIVEIS[n]) nivel = n; } catch (_) {}
+      try {
+        const url = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
+        motor = new Worker(URL.createObjectURL(new Blob([`importScripts('${url}');`], { type: 'text/javascript' })));
+        motor.onerror = () => { motor = null; setFeedback('Stockfish não carregou', 'Jogando no modo simples.', 'warn'); };
+        motor.onmessage = (e) => {
+          const m = String(e.data).match(/^bestmove (\w\d)(\w\d)(\w)?/);
+          if (!m) return;
+          clearTimeout(reserva);
+          if (pedidos.shift() === game.fen()) jogarAdversario({ from: m[1], to: m[2], promotion: m[3] || 'q' });
+        };
+        motor.postMessage('uci');
+      } catch (_) { motor = null; }
+
+      function mostrarNivel() { const el = document.getElementById('botNome'); if (el) el.innerHTML = `${med(nivel, 32)} ${NOME_NIVEL[nivel]}`; }
+      function jogarAdversario(lance) {
+        if (!game || game.game_over() || game.turn() === myColor) return;
+        const mv = game.move(lance);
+        if (mv) { lastMove = { from: mv.from, to: mv.to }; renderBoard(); startClock(); log(`BOT: ${mv.san}`); avisarFim(); }
+      }
+      function lanceAleatorio() { const l = game.moves(); jogarAdversario(l[Math.floor(Math.random() * l.length)]); }
+
+      function scheduleAI() {
+        clearTimeout(aiTimer); clearTimeout(reserva);
+        aiTimer = setTimeout(() => {
+          if (!game || game.game_over() || game.turn() === myColor) return;
+          if (!motor) return lanceAleatorio();
+          const [forca, prof] = NIVEIS[nivel];
+          pedidos.push(game.fen());
+          motor.postMessage('setoption name Skill Level value ' + forca);
+          motor.postMessage('position fen ' + game.fen());
+          motor.postMessage(`go depth ${prof} movetime 2000`);
+          reserva = setTimeout(() => { pedidos = []; setFeedback('Stockfish não respondeu', 'Lance simples usado.', 'warn'); lanceAleatorio(); }, 12000);
+        }, 400);
+      }
+      mostrarNivel();
+      setTimeout(() => { mostrarErros(); menu(); }, 0);
 
       elOneBtn.addEventListener('click', () => {
         voiceActive = !voiceActive;
@@ -595,15 +742,16 @@
       });
 
       document.getElementById('resetBtn').addEventListener('click', () => {
-        clearTimeout(aiTimer); clearInterval(clockInterval); clockInterval = null;
+        clearTimeout(aiTimer); clearInterval(clockInterval); clockInterval = null; fecharTempo(); semRelogio = false; erros = 0; mostrarErros();
         game.reset(); lastMove = null; selectedSq = null; pendingMove = null; elConfirmBox.classList.remove('show');
         const m = document.getElementById('modeSelect').value; whiteSec = MODE_CLOCKS[m]; blackSec = MODE_CLOCKS[m];
-        renderBoard(); setFeedback('Tabuleiro reiniciado', 'Nova partida pronta.');
+        renderBoard(); setFeedback('Tabuleiro reiniciado', myColor === 'w' ? 'Você joga de brancas.' : 'Você joga de pretas.'); if (myColor === 'b' && document.getElementById('aiToggle').checked) scheduleAI();
       });
 
       document.getElementById('undoBtn').addEventListener('click', () => {
-        game.undo(); if (document.getElementById('aiToggle').checked && game.turn() === 'b') game.undo();
+        game.undo(); if (document.getElementById('aiToggle').checked && game.turn() !== myColor) game.undo();
         lastMove = null; selectedSq = null; pendingMove = null; elConfirmBox.classList.remove('show'); renderBoard();
+        if (document.getElementById('aiToggle').checked && game.turn() !== myColor) scheduleAI();
       });
 
       document.getElementById('confirmYesBtn').addEventListener('click', () => handleCommand('confirmar'));
