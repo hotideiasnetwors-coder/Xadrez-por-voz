@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" translate="no">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -7,18 +7,18 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <style>
     :root {
-      --bg: #f3e7c9;
-      --card: #fffaf0;
-      --card-2: #f0e2bd;
-      --border: #d6bd84;
-      --text: #2f2412;
-      --muted: #6b5a3a;
+      --bg: #1a1917;
+      --card: #262421;
+      --card-2: #312e2b;
+      --border: #3d3a36;
+      --text: #f5f4f0;
+      --muted: #b5b0a8;
       --sq-light: #eeeed2;
       --sq-dark: #769656;
-      --accent: #2f6b34;
-      --accent-dark: #245428;
-      --sky: #075985;
-      --amber: #92400e;
+      --accent: #81b64c;
+      --accent-dark: #5e8c32;
+      --sky: #38bdf8;
+      --amber: #f59e0b;
       --danger: #e11d48;
       --hl-light: rgba(246, 246, 105, 0.55);
       --hl-dark: rgba(186, 202, 43, 0.65);
@@ -63,7 +63,7 @@
       padding: 8px 12px; font-size: 0.9rem;
     }
     .clock {
-      background: #fffaf0; border: 1px solid var(--border); padding: 4px 10px;
+      background: #141311; border: 1px solid var(--border); padding: 4px 10px;
       border-radius: 7px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800;
     }
     .clock.active { background: var(--sq-light); color: #1a1917; }
@@ -98,10 +98,10 @@
     }
     select { flex: 1; }
     .btn.ok { background: var(--accent-dark); border-color: var(--accent); }
-    .btn.warn { background: #fde3b0; border-color: var(--amber); }
-    .btn.cancel { background: #f9d0d9; border-color: var(--danger); }
+    .btn.warn { background: #92400e; border-color: var(--amber); }
+    .btn.cancel { background: #881337; border-color: var(--danger); }
 
-    .feedback { background: #fffaf0; border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 12px; font-size: 0.86rem; }
+    .feedback { background: #171614; border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 12px; font-size: 0.86rem; }
     .feedback.warn { border-left-color: var(--amber); }
     .feedback.err { border-left-color: var(--danger); }
     .feedback .muted { color: var(--muted); font-size: 0.78rem; margin-top: 4px; }
@@ -114,7 +114,7 @@
 
     .input-row { display: flex; gap: 6px; margin-top: 6px; }
     .input-row input {
-      flex: 1; background: #fffaf0; border: 1px solid var(--border);
+      flex: 1; background: #171614; border: 1px solid var(--border);
       border-radius: 9px; padding: 9px 11px; color: var(--text); font-size: 0.9rem;
     }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -125,17 +125,31 @@
     .chip:hover { border-color: var(--accent); }
 
     .dbg-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; font-size: 0.78rem; }
-    .dbg-cell { background: #fffaf0; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; }
+    .dbg-cell { background: #171614; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; }
     .dbg-val { font-family: ui-monospace, monospace; font-weight: 700; margin-top: 2px; word-break: break-word; }
 
     .log {
-      margin-top: 8px; background: #fffaf0; border: 1px solid var(--border);
+      margin-top: 8px; background: #171614; border: 1px solid var(--border);
       border-radius: 8px; padding: 8px; max-height: 190px; overflow-y: auto;
       font-family: ui-monospace, monospace; font-size: 0.75rem; line-height: 1.4; white-space: pre-wrap;
     }
-    .pass { color: #166534; }
-    .fail { color: #9f1239; }
+    .pass { color: #86efac; }
+    .fail { color: #fda4af; }
   </style>
+<meta name="google" content="notranslate">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@400;600;800&display=swap">
+<style>
+body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
+.barra{position:fixed;top:8px;z-index:101;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 8px;border-radius:22px;background:#262421;border:1px solid #8a6d2f;color:#f5f4f0;font:600 1rem Outfit,sans-serif}
+.luz{width:12px;height:12px;border-radius:50%;background:#e11d48}.on .luz{background:#4ade80;box-shadow:0 0 8px #4ade80}
+.tela{position:fixed;inset:0;z-index:100;overflow:auto;padding:68px 22px 24px;background:#141311;color:#f5f4f0;text-align:center;font:400 1.05rem Outfit,sans-serif}
+.tela h2{font:800 1.9rem Cinzel,serif;color:#e8c56a;letter-spacing:.04em;margin:8px 0 14px;padding-bottom:12px;border-bottom:1px solid #8a6d2f}
+.tela p{margin:12px 0;color:#cfc9bf}
+.tela button{display:block;width:100%;margin:12px 0;padding:16px;border-radius:14px;border:1px solid #8a6d2f;background:#262421;color:#f5f4f0;font:600 1.15rem Outfit,sans-serif;letter-spacing:.02em}
+.tela button:first-of-type{background:#e8c56a;color:#1a1917;border-color:#e8c56a}
+.nivel{display:flex;align-items:center;gap:12px;margin:8px 0;padding:8px 12px;border-radius:14px;background:#262421;border:1px solid #3d3a36;text-align:left;font:600 1.1rem Cinzel,serif}
+.nivel.atual{border-color:#e8c56a}.nivel span{margin-left:auto;color:#e8c56a}
+</style>
 </head>
 <body>
   <div class="app">
@@ -396,7 +410,7 @@
         if (camp) { clearTimeout(aiTimer); resultado(meu ? 'd' : 'v'); return; }
         timeUp = document.createElement('div');
         timeUp.setAttribute('role', 'alert');
-        timeUp.style.cssText = 'position:fixed;top:30%;left:8%;right:8%;z-index:99;padding:28px 16px;border-radius:16px;background:#f5f4f0;color:#1a1917;font-size:1.5rem;font-weight:800;text-align:center;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)';
+        timeUp.style.cssText = 'position:fixed;top:30%;left:8%;right:8%;z-index:99;padding:28px 16px;border-radius:16px;background:#262421;color:#f5f4f0;border:2px solid #e8c56a;font-family:Cinzel,serif;font-size:1.5rem;font-weight:800;text-align:center;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)';
         timeUp.innerHTML = `⏰ ${meu ? 'Seu tempo acabou' : 'O tempo do computador acabou'}.<br>Deseja continuar?<br><br>Diga <u>continuar</u> ou <u>nova partida</u>`;
         document.body.appendChild(timeUp);
         speak('');
@@ -415,14 +429,14 @@
       const lerCamp = () => { try { return JSON.parse(localStorage.getItem('camp')); } catch (_) { return null; } };
       function fechar() { if (tela) tela.remove(); tela = null; estadoTela = ''; }
       function escada() {
-        return [5, 4, 3, 2, 1].map(n => `<div style="margin:6px 0;padding:6px 10px;border-radius:16px;text-align:left;background:${camp && n < camp.n ? '#f0d488' : camp && n === camp.n ? '#cfe3bf' : '#fffaf0'}">${med(n, 44)} ${NOME_NIVEL[n]} ${'🐾'.repeat(n)}${camp && n === camp.n ? ' ' + '★'.repeat(camp.v) + '☆'.repeat(2 - camp.v) : ''}</div>`).join('');
+        return [5, 4, 3, 2, 1].map(n => `<div class="nivel${camp && n === camp.n ? ' atual' : ''}">${med(n, 44)} ${NOME_NIVEL[n]}<span>${camp && n < camp.n ? '★★' : camp && n === camp.n ? '★'.repeat(camp.v) + '☆'.repeat(2 - camp.v) : '☆☆'}</span></div>`).join('');
       }
       function mostrar(estado, html, botoes) {
         fechar(); estadoTela = estado;
         tela = document.createElement('div'); tela.setAttribute('role', 'dialog');
-        tela.style.cssText = 'position:fixed;inset:0;z-index:100;overflow:auto;padding:24px 16px;background:#f3e7c9;color:#2f2412;text-align:center;font-size:1.3rem;font-weight:700';
+        tela.className = 'tela';
         tela.innerHTML = html;
-        const botao = (texto, acao) => { const b = document.createElement('button'); b.textContent = texto; b.style.cssText = 'display:block;width:100%;margin:10px 0;padding:14px;border:0;border-radius:24px;border:2px solid #b8860b;background:#fffaf0;color:#2f2412;font:inherit'; b.onclick = acao; tela.appendChild(b); };
+        const botao = (texto, acao) => { const b = document.createElement('button'); b.textContent = texto; b.onclick = acao; tela.appendChild(b); };
         botoes.forEach(([texto, cmd]) => botao(texto, () => comandoDeVoz(cmd)));
         if (!voiceActive) botao('🎙️ Ligar a voz', (e) => { elOneBtn.click(); e.target.remove(); });
         document.body.appendChild(tela);
@@ -504,7 +518,7 @@
       }
 
       function parseVoice(chessInst, rawPhrase, mode = 'seletivo', confidence = 0.94) {
-        const txt = normalizePT(rawPhrase);
+        const txt = normalizePT(rawPhrase.replace(/\u200B/g, '').replace(/\bs ?([1-8])\b/gi, 'e$1'));
         const tokens = txt.split(' ');
         const legal = chessInst.moves({ verbose: true });
 
@@ -668,10 +682,14 @@
       let erros = 0, registro = [];
       try { registro = JSON.parse(localStorage.getItem('registro')) || []; } catch (_) {}
       function anotar(linha) { registro.push(`${new Date().toLocaleString('pt-BR')} | ${linha}`); registro = registro.slice(-600); try { localStorage.setItem('registro', JSON.stringify(registro)); } catch (_) {} }
+      const elMic = document.createElement('button');
+      elMic.className = 'barra'; elMic.style.right = '8px'; elMic.onclick = () => elOneBtn.click(); document.body.appendChild(elMic);
+      let micAntes = null;
+      setInterval(() => { if (micAntes === voiceActive) return; micAntes = voiceActive; elMic.classList.toggle('on', voiceActive); elMic.innerHTML = '<span class="luz"></span>🎙️'; elMic.setAttribute('aria-label', voiceActive ? 'Parar a voz' : 'Ligar a voz'); }, 250);
       function mostrarErros() {
         let el = document.getElementById('capivaradas');
-        if (!el) { el = document.createElement('div'); el.id = 'capivaradas'; el.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:12px;padding:6px;font-size:1.6rem;font-weight:800'; elConfirmBox.before(el); }
-        el.innerHTML = med(1, 48) + `<span aria-label="capivaradas">× ${erros}</span>`;
+        if (!el) { el = document.createElement('div'); el.id = 'capivaradas'; el.className = 'barra'; el.style.left = '8px'; document.body.appendChild(el); }
+        el.innerHTML = med(1, 32) + `voz <b>${erros}</b>`;
       }
       function baixarRegistro() {
         const a = document.createElement('a');
