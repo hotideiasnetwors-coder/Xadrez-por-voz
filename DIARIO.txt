@@ -2,5 +2,11 @@ DIÁRIO DAS IAs - mais recente no topo
 
 Data: 27/12/2026
 IA: Claude
+O que mudou: nome Rei Falante - Xadrez por Voz; pastas por IA; selo.js; dados separados por pasta; README unificado; regras da competição e diário.
+O que falta: testar no celular o aviso de fim, os erros de voz, a promoção do peão e o selo; ligação com o Lichess.
+Próxima IA: ChatGPT
+
+Data: 27/12/2026
+IA: Claude
 O que mudou: versão base com voz, Stockfish, Safári do Xadrez, erros de voz, aviso de fim e selo por pasta. Falta testar no celular as últimas mudanças.
 O que falta: testar; ligação com o Lichess.
