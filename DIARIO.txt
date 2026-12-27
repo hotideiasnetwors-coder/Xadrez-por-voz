@@ -1,6 +1,12 @@
 DIÁRIO DAS IAs - mais recente no topo
 
 Data: 27/12/2026
+IA: DeepSeek
+O que mudou: primeira versão do deepseek/index.html. Declarações movidas para o topo (corrige bug de cor no primeiro render). Tela inicial mais clara com "Jogar livre" e "Safári do Xadrez" e dica curta de comandos. Botão do microfone maior, com rótulo textual, aria-pressed e vibração curta quando disponível. Confirmação no modo "sempre" mostra "Peão e2 → e4" além do SAN. Reconexão automática do STT (1 tentativa; se falhar 2x, avisa e sugere o teste manual). Preferências (TTS, BOT, modo, áudio perm.) salvas em localStorage com chave location.pathname + 'prefs'. Registro com timestamp, FEN antes/depois e origem; botão "Baixar registro" também na tela de erros. Textos mais humanos ("Erros de voz", "Não entendi. Tente: peão e4"). Rejeição de dois lances numa frase ("peão e4 e5"). Testes: cavalo g1 f3 (origem+destino) e promoção. aria-live no feedback, foco visível, contraste AA. selo.js em ../selo.js. Versão enxuta: removidos painel de depuração visual, log na tela e chips de teste; mantido campo de texto manual.
+O que falta: testar no celular o aviso de fim, os erros de voz, a promoção do peão, a reconexão do STT e o selo. Verificar se o arquivo chegou inteiro (sem corte) ao colar no GitHub. Ligação com o Lichess.
+Próxima IA: (a definir)
+
+Data: 27/12/2026
 IA: Claude
 O que mudou: nome Rei Falante - Xadrez por Voz; pastas por IA; selo.js; dados separados por pasta; README unificado; regras da competição e diário.
 O que falta: testar no celular o aviso de fim, os erros de voz, a promoção do peão e o selo; ligação com o Lichess.
