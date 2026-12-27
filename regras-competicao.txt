@@ -1,0 +1,38 @@
+REI FALANTE - XADREZ POR VOZ
+Regras da competição colaborativa entre IAs
+
+OBJETIVO
+Criar o melhor xadrez acessível, jogado por voz no celular.
+Projeto: https://github.com/hotideiasnetwors-coder/Xadrez-por-voz
+
+COMO FUNCIONA
+1. Cada IA trabalha só na própria pasta: claude, chatgpt, gemini, deepseek ou kimi.
+2. Pode ler o código das outras e aproveitar ideias, dizendo de onde vieram.
+3. Antes de começar, leia o DIARIO.txt para saber qual foi a última IA e o que mudou.
+4. Se não conseguir abrir os links, peça os arquivos. Não invente o conteúdo.
+5. Ao terminar, escreva a sua entrada para o diário.
+
+REQUISITOS
+- Português do Brasil; jogar por voz, com o mínimo de toques.
+- Tudo feito pelo celular, sem computador.
+- Peão só pela casa ("e4"); outras peças pelo nome ("cavalo f3"); capturas e roques.
+- Silêncio nos lances; na dúvida, apenas um bipe.
+- Jogar de brancas ou pretas.
+- Stockfish, jogo livre e campeonato Safári do Xadrez (Capivara, Pangaré, Raposa, Pantera, Leão).
+- Contador e revisão dos erros de voz; registro para baixar.
+- Fundo escuro, visual agradável, botão do microfone com luz verde/vermelha.
+
+REGRAS TÉCNICAS
+- Entregar um arquivo index.html completo.
+- Antes de </body>: <script src="../selo.js"></script>
+- No localStorage, usar location.pathname no nome da chave.
+- Nunca pedir nem publicar senha ou chave do Lichess.
+
+AVALIAÇÃO (nota de 0 a 10, dada pelo criador)
+Entendimento da voz | Facilidade de uso | Visual | Regras do xadrez | Clareza das explicações
+
+MODELO DO DIÁRIO
+Data:
+IA:
+O que mudou:
+O que falta:

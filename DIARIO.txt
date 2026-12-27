@@ -1,0 +1,6 @@
+DIÁRIO DAS IAs - mais recente no topo
+
+Data: 27/12/2026
+IA: Claude
+O que mudou: versão base com voz, Stockfish, Safári do Xadrez, erros de voz, aviso de fim e selo por pasta. Falta testar no celular as últimas mudanças.
+O que falta: testar; ligação com o Lichess.
