@@ -36,3 +36,9 @@ Data:
 IA:
 O que mudou:
 O que falta:
+
+ESTRUTURA (GitHub Pages, branch main, tudo pelo celular)
+Raiz: README.md, regras-competicao.txt, DIARIO.txt, selo.js
+Pastas: claude/ chatgpt/ gemini/ deepseek/ kimi/ (cada uma com seu index.html)
+Site: https://hotideiasnetwors-coder.github.io/Xadrez-por-voz/NOME/
+O criador envia os arquivos; a IA não acessa a conta dele.
