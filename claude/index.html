@@ -425,8 +425,8 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
       function limparPendencias() { pendingList = []; pendingMove = null; elConfirmBox.classList.remove('show'); }
 
       let camp = null, tela = null, estadoTela = '', contado = false;
-      const salvar = () => { try { localStorage.setItem('camp', JSON.stringify(camp)); } catch (_) {} };
-      const lerCamp = () => { try { return JSON.parse(localStorage.getItem('camp')); } catch (_) { return null; } };
+      const salvar = () => { try { localStorage.setItem(location.pathname + 'camp', JSON.stringify(camp)); } catch (_) {} };
+      const lerCamp = () => { try { return JSON.parse(localStorage.getItem(location.pathname + 'camp')); } catch (_) { return null; } };
       function fechar() { if (tela) tela.remove(); tela = null; estadoTela = ''; }
       function escada() {
         return [5, 4, 3, 2, 1].map(n => `<div class="nivel${camp && n === camp.n ? ' atual' : ''}">${med(n, 44)} ${NOME_NIVEL[n]}<span>${camp && n < camp.n ? '★★' : camp && n === camp.n ? '★'.repeat(camp.v) + '☆'.repeat(2 - camp.v) : '☆☆'}</span></div>`).join('');
@@ -522,7 +522,7 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
           if (/^(cancelar|não)$/.test(t)) { speak('Cancelado.'); return true; }
         }
         const nv = !camp && t.match(/^(nível )?(fácil|médio|difícil)$/);
-        if (nv) { nivel = { 'fácil': 1, 'médio': 3, 'difícil': 5 }[nv[2]]; try { localStorage.setItem('nivel', nivel); } catch (_) {} mostrarNivel(); setFeedback('Nível ' + nivel, 'Vale já no próximo lance.'); return true; }
+        if (nv) { nivel = { 'fácil': 1, 'médio': 3, 'difícil': 5 }[nv[2]]; try { localStorage.setItem(location.pathname + 'nivel', nivel); } catch (_) {} mostrarNivel(); setFeedback('Nível ' + nivel, 'Vale já no próximo lance.'); return true; }
         const cor = t.match(/^jogar (de |com )?(as )?(pretas|brancas)$/);
         if (cor) { myColor = cor[3] === 'pretas' ? 'b' : 'w'; limparPendencias(); document.getElementById('resetBtn').click(); speak(''); return true; }
         if (/^(nova partida|reiniciar)$/.test(t)) { wantReset = true; setFeedback('Nova partida?', 'Diga confirmar ou cancelar.', 'warn'); speak('Começar nova partida? Diga confirmar ou cancelar.'); return true; }
@@ -711,8 +711,8 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         return `<svg width="${tam}" height="${tam}" viewBox="0 0 80 80" style="vertical-align:middle" role="img" aria-label="${NOME_NIVEL[n]}"><circle cx="40" cy="40" r="38" fill="#f6ead0" stroke="#b8860b" stroke-width="2.5"/>${d}</svg>`;
       }
       let erros = 0, registro = [], errosLista = [], esperando = false;
-      try { registro = JSON.parse(localStorage.getItem('registro')) || []; } catch (_) {}
-      function anotar(linha) { registro.push(`${new Date().toLocaleString('pt-BR')} | ${linha}`); registro = registro.slice(-600); try { localStorage.setItem('registro', JSON.stringify(registro)); } catch (_) {} }
+      try { registro = JSON.parse(localStorage.getItem(location.pathname + 'registro')) || []; } catch (_) {}
+      function anotar(linha) { registro.push(`${new Date().toLocaleString('pt-BR')} | ${linha}`); registro = registro.slice(-600); try { localStorage.setItem(location.pathname + 'registro', JSON.stringify(registro)); } catch (_) {} }
       const elMic = document.createElement('button');
       elMic.className = 'barra'; elMic.style.right = '8px'; elMic.onclick = () => elOneBtn.click(); document.body.appendChild(elMic);
       let micAntes = null;
@@ -729,7 +729,7 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         a.download = 'registro-xadrez.txt'; document.body.appendChild(a); a.click(); a.remove();
       }
       let nivel = 1, motor = null, pedidos = [], reserva = null;
-      try { const n = localStorage.getItem('nivel'); if (NIVEIS[n]) nivel = n; } catch (_) {}
+      try { const n = localStorage.getItem(location.pathname + 'nivel'); if (NIVEIS[n]) nivel = n; } catch (_) {}
       try {
         const url = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
         motor = new Worker(URL.createObjectURL(new Blob([`importScripts('${url}');`], { type: 'text/javascript' })));
@@ -839,5 +839,6 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
       renderBoard();
     })();
   </script>
+<script src="../selo.js"></script>
 </body>
 </html>
