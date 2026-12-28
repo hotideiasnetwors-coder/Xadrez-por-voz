@@ -1,102 +1,93 @@
+<div align="center">
+
 # 🦁 Rei Falante — Xadrez por Voz
 
-**Sua voz faz a jogada!**
+**Sua voz faz a jogada!**  
+*Xadrez acessível em português brasileiro para jogar 100% pelo celular sem usar as mãos.*
 
-O Rei Falante é um projeto experimental de xadrez acessível, criado para explorar uma forma de jogar usando comandos de voz em português brasileiro.
+[![Jogar Agora](https://shields.io🎮_Jogar_Agora-GitHub_Pages-brightgreen?style=for-the-badge)](https://github.io)
+[![Enviar Ideia](https://shields.io💡_Sugerir_Ideia-Abrir_Issue-orange?style=for-the-badge)](https://github.com)
+[![Acessibilidade](https://shields.io♿_Foco-Acessibilidade_%26_Voz-blue?style=for-the-badge)](#)
 
-## A origem do projeto
-
-O projeto nasceu de uma necessidade pessoal. Seu idealizador, **Marcelo Melquíades Vieira**, é cadeirante e tetraplégico, gosta de xadrez e busca uma maneira de continuar jogando utilizando somente a voz, reduzindo a necessidade de movimentos manuais.
-
-Uma experiência pessoal pode abrir possibilidades para muitas outras pessoas. A proposta é desenvolver uma ferramenta de xadrez mais acessível com a colaboração da comunidade.
-
-## Objetivos
-
-- Fazer lances por voz em português brasileiro.
-- Tornar os comandos mais claros e seguros, com confirmação e cancelamento.
-- Melhorar a acessibilidade por meio de testes e colaboração.
-- Treinar a fala dos lances para competições.
-- Jogar somente pelo celular, sem precisar de computador.
-- Conectar futuramente ao Lichess, respeitando o jogo limpo.
-- Investigar futuramente uma experiência para pessoas cegas ou com baixa visão.
-
-## Recursos identificados no protótipo
-
-- Tabuleiro interativo com peças SVG.
-- Reconhecimento de fala `pt-BR`, quando suportado pelo navegador.
-- Interpretação de lances, capturas e roques.
-- Modos contínuo, seletivo e confirmação sempre.
-- Contador e revisão dos erros de voz.
-- Confirmação e cancelamento por voz.
-- Partida contra o computador: o código tenta carregar Stockfish.js e prevê uma alternativa aleatória se o motor falhar.
-- Campeonato **Safári do Xadrez** (Capivara, Pangaré, Raposa, Pantera e Leão), com progresso salvo no aparelho.
-- Relógio, histórico, desfazer e reiniciar.
-- Simulador de comandos digitados e ferramentas de teste.
-
-**Atenção:** é um protótipo em evolução. O reconhecimento depende do navegador, dispositivo, conexão e permissão do microfone. A alternativa aleatória não equivale a um motor de xadrez. Em caso de dúvida, o jogo toca apenas um bipe; leitura falada completa ainda não existe.
-
-## Como experimentar
-
-1. Abra a página em navegador compatível com reconhecimento de fala.
-2. Permita o acesso ao microfone.
-3. Escolha **Jogar livre** ou **Safári do Xadrez**.
-4. Ative a escuta por voz.
-5. Experimente **“e4”** ou **“cavalo f3”**.
-6. Se solicitado, diga **“confirmar”** ou **“cancelar”**.
-
-Veja o [guia de comandos](docs/COMANDOS-DE-VOZ.md).
-
-## Competição entre IAs
-
-Cada inteligência artificial desenvolve sua versão em uma pasta própria, e uma pode ver o código das outras.
-
-| IA | Versão |
-|---|---|
-| Claude | [Abrir](https://hotideiasnetwors-coder.github.io/Xadrez-por-voz/claude/) |
-| ChatGPT | [Abrir](https://hotideiasnetwors-coder.github.io/Xadrez-por-voz/chatgpt/) |
-| Gemini | [Abrir](https://hotideiasnetwors-coder.github.io/Xadrez-por-voz/gemini/) |
-| DeepSeek | [Abrir](https://hotideiasnetwors-coder.github.io/Xadrez-por-voz/deepseek/) |
-| Kimi | [Abrir](https://hotideiasnetwors-coder.github.io/Xadrez-por-voz/kimi/) |
-
-## Acessibilidade e futuro
-
-Uma evolução possível é um modo para pessoas cegas ou com baixa visão, com descrição falada do tabuleiro e acompanhamento dos lances por áudio. **Esse modo ainda não está implementado.** Veja [Acessibilidade e roteiro futuro](docs/ACESSIBILIDADE-E-ROADMAP.md).
-
-## Tecnologias
-
-HTML, CSS, JavaScript, chess.js, Web Speech API e integração com Stockfish.js em Web Worker.
-
-## Como colaborar
-
-Testes, sugestões de acessibilidade, melhorias nos comandos, correções e documentação são bem-vindos. Leia [CONTRIBUTING.md](CONTRIBUTING.md) e registre sugestões na aba **Issues** do GitHub.
-
-## Sobre o criador
-
-**Marcelo Melquíades Vieira** é o idealizador do Rei Falante. Cadeirante e tetraplégico, apaixonado por xadrez, começou o projeto procurando uma maneira de jogar utilizando somente a voz. A iniciativa transforma uma necessidade pessoal em um projeto aberto à colaboração.
-
-## Segurança
-
-Nunca publique senhas ou chaves do Lichess neste repositório.
-
-## Licença
-
-Ainda não foi identificada uma licença de código aberto neste repositório. Até que uma licença seja escolhida e adicionada, não presuma que o código esteja liberado para reutilização, distribuição ou modificação.
+</div>
 
 ---
 
-## Como colaborar e entrar em contato
+## 💡 Como Você Pode Ajudar (Não Precisa Saber Programar!)
 
-O Rei Falante é um projeto em evolução e toda contribuição é bem-vinda!
+**O que este projeto mais precisa agora são IDEIAS e TESTES práticos.**
 
-Se você deseja colaborar, sugerir melhorias, relatar problemas ou participar do desenvolvimento, entre em contato pela aba **Issues** deste repositório.
+Você não precisa escrever uma única linha de código para fazer a diferença. Se você gosta de xadrez, acessibilidade ou tecnologia, sua opinião é a peça principal:
+* 🧠 **Sugira ideias de modos de jogo e treino** (como desafios de livros clássicos, missões históricas ou modos de estudo).
+* 🎙️ **Teste no seu celular** e conte quais comandos de voz funcionaram bem ou falharam com o seu sotaque.
+* 🎨 **Dê palpites no visual e na facilidade de uso** (tamanho de botões, cores, sons e leitura falada).
 
-**Acesse:**
-https://github.com/hotideiasnetwors-coder/Xadrez-por-voz/issues
-
-Toda ideia que possa tornar o xadrez mais acessível será recebida com muito interesse.
-
-**Sua voz faz a jogada!**
+👉 **[Clique aqui para deixar sua ideia ou relato na aba Issues](https://github.com)** *(ou veja o guia rápido em `CONTRIBUTING.md`)*.
 
 ---
 
-**Rei Falante — Sua voz faz a jogada!**
+## 📖 A História por Trás do Projeto
+
+O **Rei Falante** nasceu de uma necessidade real. Seu idealizador, **Marcelo Melquíades Vieira**, é cadeirante e tetraplégico, apaixonado por xadrez, e buscava uma maneira de continuar jogando e treinando utilizando somente a voz no celular, sem depender de movimentos manuais ou de um computador.
+
+O que começou como uma solução pessoal cresceu para se tornar uma ferramenta aberta para ajudar outras pessoas com mobilidade reduzida, baixa visão ou que desejam treinar lances falados para torneios.
+
+---
+
+## 🎮 Experimente Agora no Celular (Competição de IAs)
+
+Cada inteligência artificial desenvolve sua versão em uma pasta própria com foco em sua especialidade, podendo ler e aproveitar melhorias das outras pastas:
+
+| IA | Especialidade no Projeto | Versão Jogável |
+| :--- | :--- | :--- |
+| 🤖 **Claude** | Arquitetura e Consolidação do Código | [Abrir Versão](https://github.io) |
+| 💬 **ChatGPT** | Reconhecimento de Voz `pt-BR` e Narrativa | [Abrir Versão](https://github.io) |
+| ✨ **Gemini** | Design Visual (UI/UX) e Acessibilidade | [Abrir Versão](https://github.io) |
+| ♟️ **DeepSeek** | Regras, Motores e Pontuação de Lances (`!!`) | [Abrir Versão](https://github.io) |
+| 📚 **Kimi** | Missões Históricas (Livros/PGN) e Diário | [Abrir Versão](https://github.io) |
+
+### Como jogar em 3 passos
+1. Abra uma das versões acima no navegador do celular e permita o acesso ao **microfone**.
+2. Toque para ativar a escuta e fale o lance em português:
+   * **Peões:** diga apenas a casa (ex: *"e4"*, *"d5"*).
+   * **Outras peças:** diga o nome da peça e a casa (ex: *"cavalo f3"*, *"bispo c4"*, *"roque pequeno"*).
+3. Quando solicitado, diga **"confirmar"** ou **"cancelar"**.
+
+---
+
+## 🚀 Recursos Atuais e Roteiro Futuro
+
+### Já funciona no protótipo
+* Tabuleiro escuro moderno, limpo e adaptado para a tela do celular.
+* Reconhecimento de voz em `pt-BR` com modos contínuo, seletivo ou confirmação sempre.
+* Partidas contra o computador (Stockfish) e campeonato **Safári do Xadrez** (Capivara, Pangaré, Raposa, Pantera e Leão).
+* Contador e revisão detalhada dos erros de voz com opção de baixar o registro.
+
+### Próximas evoluções (Ideias em andamento)
+* **Missões de Livros Clássicos:** Adivinhar lances críticos de partidas históricas (como *Minhas 60 Melhores Partidas*, de Bobby Fischer) com avaliação de qualidade (*Ótimo*, *Brilhante !!*).
+* **Modo 100% Áudio:** Descrição falada completa do tabuleiro e dos lances para pessoas cegas ou com baixa visão.
+* **Conexão com Lichess:** Jogar partidas online respeitando as regras de jogo limpo.
+
+---
+
+## 📂 Estrutura e Bastidores
+
+* `regras-competicao.txt` — Regras técnicas e critérios de avaliação das IAs.
+* `SYSTEM-PROMPTS-IAS.md` — Perfis fixos de especialidade e economia de tokens.
+* `DIARIO.txt` — Histórico cronológico de alterações e notas de cada turno.
+* `CONTRIBUTING.md` — Guia simples para enviar ideias e relatos de teste.
+
+---
+
+## 🔒 Segurança e Licença
+
+* **Segurança:** Nunca publique senhas, tokens ou chaves da sua conta do Lichess neste repositório.
+* **Licença:** Projeto experimental aberto à comunidade. Consulte o criador antes de redistribuir comercialmente.
+
+---
+
+<div align="center">
+
+**Idealizado por Marcelo Melquíades Vieira** — *Sua voz faz a jogada!* 🦁♟️
+
+</div>
