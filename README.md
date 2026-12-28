@@ -3,7 +3,7 @@
 > **💡 Busco ideias e testes práticos — você não precisa saber programar!**  
 > **Sua voz faz a jogada!** Projeto aberto de xadrez acessível para jogar 100% pelo celular usando comandos de voz em português brasileiro.
 >
-> ▶️ **[Jogar Agora](./index.html)** · ♿ **[Acessibilidade](#acessibilidade)**
+> ▶️ **[Jogar Agora](https://SEU-USUARIO.github.io/NOME-DO-REPO/index.html)** · ♿ **[Acessibilidade](#acessibilidade)**
 
 ---
 
@@ -16,7 +16,7 @@ Você não precisa escrever uma única linha de código para fazer a diferença.
 * 🎙️ **Teste no seu celular** e conte quais comandos de voz funcionaram bem ou falharam com o seu sotaque.
 * 🎨 **Dê palpites no visual e na facilidade de uso** (botões, cores, sons e leitura falada).
 
-👉 **[Clique aqui para deixar sua ideia ou relato na aba Issues](https://github.com)**
+👉 **[Clique aqui para deixar sua ideia ou relato na aba Issues](https://github.com/SEU-USUARIO/NOME-DO-REPO/issues)**
 
 ---
 
@@ -30,9 +30,9 @@ O que começou como uma solução pessoal cresceu para se tornar uma ferramenta 
 
 ## 🎮 Experimente Agora no Celular
 
-* ▶️ **[Jogar Agora (Versão Principal)](./index.html)**
+* ▶️ **[Jogar Agora (Versão Principal)](https://SEU-USUARIO.github.io/NOME-DO-REPO/index.html)**
 
-Cada inteligência artificial mantém sua própria pasta e versão jogável para compararmos as melhores soluções de voz, visual e desafios:
+Cada inteligência artificial mantém sua própria pasta para compararmos as melhores soluções de voz, visual e desafios:
 
 * 🤖 **Claude** *(Arquitetura e Consolidação)* — [Abrir pasta](./claude/)
 * 💬 **ChatGPT** *(Reconhecimento de Voz PT-BR)* — [Abrir pasta](./chatgpt/)
@@ -41,7 +41,7 @@ Cada inteligência artificial mantém sua própria pasta e versão jogável para
 * 📚 **Kimi** *(Missões Históricas de Livros e Diário)* — [Abrir pasta](./kimi/)
 
 ### Como jogar em 3 passos
-1. Abra o jogo ou uma das versões acima no navegador do celular e permita o uso do **microfone**.
+1. Abra o jogo no navegador do celular e permita o uso do **microfone**.
 2. Toque para ativar a escuta e diga o lance em português:
    * **Peões:** diga apenas a casa (ex.: *"e4"*, *"d5"*).
    * **Outras peças:** diga o nome da peça e a casa (ex.: *"cavalo f3"*, *"bispo c4"*, *"roque pequeno"*).
