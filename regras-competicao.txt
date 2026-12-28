@@ -1,44 +1,50 @@
 REI FALANTE - XADREZ POR VOZ
-Regras da competição colaborativa entre IAs
+Regras da competição colaborativa entre IAs (v2.0)
 
 OBJETIVO
-Criar o melhor xadrez acessível, jogado por voz no celular.
+Criar o melhor xadrez acessível, jogado por voz no celular, com visual moderno, modo carreira/missões e zero poluição visual.
 Projeto: https://github.com/hotideiasnetwors-coder/Xadrez-por-voz
 
-COMO FUNCIONA
-1. Cada IA trabalha só na própria pasta: claude, chatgpt, gemini, deepseek ou kimi.
-2. Pode ler o código das outras e aproveitar ideias, dizendo de onde vieram.
-3. Antes de começar, leia o DIARIO.txt para saber qual foi a última IA e o que mudou.
-4. Se não conseguir abrir os links, peça os arquivos. Não invente o conteúdo.
-5. Ao terminar, escreva a sua entrada para o diário.
+ESPECIALIDADES DO TIME (FOCO POR TURNO)
+O criador escolhe a IA pelo foco da tarefa do dia (não há ordem cronológica obrigatória):
+- gemini: Design UI/UX moderno, tema escuro sem poluição visual no tabuleiro, contraste e feedback sonoro/acessibilidade.
+- claude: Arquitetura principal e consolidação do index.html completo sem quebrar recursos existentes.
+- chatgpt: Interpretação de comandos de voz PT-BR, tratamento de sotaques/erros do microfone e textos curtos de narrativa/missões.
+- deepseek: Lógica de xadrez (chess.js), motores além do Stockfish básico, níveis e classificação de qualidade de lances (Simples, Ótimo, Brilhante !!, Super Brilhante).
+- kimi: Curadoria de missões baseadas em livros clássicos (ex: "Minhas 60 Melhores Partidas" de Bobby Fischer, posições críticas a partir de lances-chave) e organização do DIARIO.txt.
 
-REQUISITOS
-- Português do Brasil; jogar por voz, com o mínimo de toques.
-- Tudo feito pelo celular, sem computador.
+COMO FUNCIONA
+1. Cada IA altera apenas o index.html dentro da própria pasta: claude/, chatgpt/, gemini/, deepseek/ ou kimi/.
+2. Todas as IAs podem ler o código das outras pastas para importar melhorias (ex: puxar o melhor visual do gemini ou as missões do kimi), citando a origem no DIARIO.txt.
+3. Antes de agir, leia o DIARIO.txt para ver o histórico recente e o estado atual.
+4. Se não conseguir abrir links externos, peça os arquivos. Nunca invente conteúdo.
+
+PROTOCOLO DE ECONOMIA DE TOKENS E RESPOSTA
+1. PROPOSTA PRIMEIRO: Responda obrigatoriamente PRIMEIRO apenas em tópicos curtos o que propõe fazer. Nunca gere o código completo antes do "OK" do criador.
+2. CÓDIGO LIMPO: Ao gerar o index.html, NÃO inclua comentários explicativos para humanos (isso economiza tokens). Mantenha o código enxuto e funcional.
+3. DIÁRIO: Ao entregar o código aprovado, forneça junto o bloco pronto para o DIARIO.txt.
+
+REQUISITOS DO JOGO
+- Português do Brasil; jogar por voz com o mínimo de toques no celular.
 - Peão só pela casa ("e4"); outras peças pelo nome ("cavalo f3"); capturas e roques.
 - Silêncio nos lances; na dúvida, apenas um bipe.
 - Jogar de brancas ou pretas.
-- Stockfish, jogo livre e campeonato Safári do Xadrez (Capivara, Pangaré, Raposa, Pantera, Leão).
-- Contador e revisão dos erros de voz; registro para baixar.
-- Fundo escuro, visual agradável, botão do microfone com luz verde/vermelha.
+- Modos de jogo: Jogo Livre, Campeonato Safári do Xadrez (Capivara, Pangaré, Raposa, Pantera, Leão) e Missões Históricas/Livros (ex: Bobby Fischer com avaliação de qualidade dos lances).
+- Contador e revisão dos erros de voz com opção de baixar registro.
+- Fundo escuro moderno, tabuleiro limpo sem poluição visual e botão de microfone verde/vermelho.
 
-REGRAS TÉCNICAS
-- Entregar um arquivo index.html completo.
+REGRAS TÉCNICAS OBRIGATÓRIAS
+- Entregar um arquivo index.html completo e funcional.
 - Antes de </body>: <script src="../selo.js"></script>
 - No localStorage, usar location.pathname no nome da chave.
 - Nunca pedir nem publicar senha ou chave do Lichess.
 
 AVALIAÇÃO (nota de 0 a 10, dada pelo criador)
-Entendimento da voz | Facilidade de uso | Visual | Regras do xadrez | Clareza das explicações
+Entendimento da voz | Facilidade de uso | Visual | Regras e Missões | Clareza
 
 MODELO DO DIÁRIO
 Data:
 IA:
+Foco do turno:
 O que mudou:
 O que falta:
-
-ESTRUTURA (GitHub Pages, branch main, tudo pelo celular)
-Raiz: README.md, regras-competicao.txt, DIARIO.txt, selo.js
-Pastas: claude/ chatgpt/ gemini/ deepseek/ kimi/ (cada uma com seu index.html)
-Site: https://hotideiasnetwors-coder.github.io/Xadrez-por-voz/NOME/
-O criador envia os arquivos; a IA não acessa a conta dele.
