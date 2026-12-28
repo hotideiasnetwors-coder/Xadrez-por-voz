@@ -1,43 +1,92 @@
-# ♟️ Xadrez por Voz
+# 🦁 Rei Falante — Xadrez por Voz
 
-> **💡 Busco ideias e testes práticos!**
-> Você **não precisa saber programar** para ajudar. Se tiver uma sugestão de melhoria, quiser testar o jogo no celular ou relatar qualquer dificuldade com o reconhecimento de voz, sua opinião é muito bem-vinda!
+> **💡 Busco ideias e testes práticos — você não precisa saber programar!**  
+> **Sua voz faz a jogada!** Projeto aberto de xadrez acessível para jogar 100% pelo celular usando comandos de voz em português brasileiro.
 >
-> 🔗 **[Ir direto para Acessibilidade e Feedback](#acessibilidade)**
+> ▶️ **[Jogar Agora](./index.html)** · ♿ **[Acessibilidade](#acessibilidade)**
 
 ---
 
-### ▶️ **[JOGAR AGORA](./index.html)**
+## 💡 Como Você Pode Ajudar (Não Precisa Saber Programar!)
 
-*Funciona direto no navegador, sem precisar instalar nada.*
+**O que este projeto mais precisa agora são IDEIAS e TESTES práticos.**
+
+Você não precisa escrever uma única linha de código para fazer a diferença. Se você gosta de xadrez, acessibilidade ou tecnologia, sua opinião vale muito:
+* 🧠 **Sugira ideias de modos de jogo e treino** (como desafios de partidas famosas, modos de estudo ou missões).
+* 🎙️ **Teste no seu celular** e conte quais comandos de voz funcionaram bem ou falharam com o seu sotaque.
+* 🎨 **Dê palpites no visual e na facilidade de uso** (botões, cores, sons e leitura falada).
+
+👉 **[Clique aqui para deixar sua ideia ou relato na aba Issues](https://github.com)**
 
 ---
 
-## 📱 Sobre o projeto
+## 📖 A História por Trás do Projeto
 
-Um jogo de xadrez simples e direto, feito para jogar com comandos de voz em português (com um botão único para falar o lance), contra o motor **Stockfish**, com suporte a modos rápidos e clássicos.
+O **Rei Falante** nasceu de uma necessidade real. Seu criador, **Marcelo Melquíades Vieira**, é cadeirante e tetraplégico, apaixonado por xadrez, e buscava uma forma de continuar jogando e treinando utilizando apenas a voz no celular, sem depender de movimentos manuais ou de um computador.
+
+O que começou como uma solução pessoal cresceu para se tornar uma ferramenta aberta para ajudar outras pessoas com mobilidade reduzida, baixa visão ou que simplesmente queiram treinar lances falados para torneios.
 
 ---
 
-## 📂 Versões e Testes (IAs)
+## 🎮 Experimente Agora no Celular
 
-Explore as pastas abaixo para conferir os arquivos e experimentos de cada modelo:
+* ▶️ **[Jogar Agora (Versão Principal)](./index.html)**
 
-* 🤖 [Claude](./claude/)
-* 💬 [ChatGPT](./chatgpt/)
-* ✨ [Gemini](./gemini/)
-* 🐋 [DeepSeek](./deepseek/)
-* 🌙 [Kimi](./kimi/)
+Cada inteligência artificial mantém sua própria pasta e versão jogável para compararmos as melhores soluções de voz, visual e desafios:
+
+* 🤖 **Claude** *(Arquitetura e Consolidação)* — [Abrir pasta](./claude/)
+* 💬 **ChatGPT** *(Reconhecimento de Voz PT-BR)* — [Abrir pasta](./chatgpt/)
+* ✨ **Gemini** *(Design Visual e Acessibilidade)* — [Abrir pasta](./gemini/)
+* ♟️ **DeepSeek** *(Regras, Motores e Pontuação de Lances)* — [Abrir pasta](./deepseek/)
+* 📚 **Kimi** *(Missões Históricas de Livros e Diário)* — [Abrir pasta](./kimi/)
+
+### Como jogar em 3 passos
+1. Abra o jogo ou uma das versões acima no navegador do celular e permita o uso do **microfone**.
+2. Toque para ativar a escuta e diga o lance em português:
+   * **Peões:** diga apenas a casa (ex.: *"e4"*, *"d5"*).
+   * **Outras peças:** diga o nome da peça e a casa (ex.: *"cavalo f3"*, *"bispo c4"*, *"roque pequeno"*).
+3. Quando o jogo pedir confirmação, diga **"confirmar"** ou **"cancelar"**.
 
 ---
 
 <a id="acessibilidade"></a>
 ## ♿ Acessibilidade e Feedback
 
-Este projeto tem um foco especial em **acessibilidade** — especialmente para facilitar o uso por voz no celular e reduzir a necessidade de toques precisos no tabuleiro.
+Este projeto prioriza **acessibilidade** para uso por voz no celular, reduzindo a necessidade de toques precisos no tabuleiro ou uso de teclado/mouse.
 
-**Como você pode ajudar nos testes (sem código):**
-1. Abra o jogo pelo botão **Jogar Agora** no topo.
-2. Teste dizer lances simples em português (ex.: *"peão e4"*, *"cavalo f3"*).
-3. Anote se o navegador pediu permissão do microfone corretamente, se o botão ficou fácil de apertar e se a leitura da tela ficou clara no seu celular.
-4. Deixe seu relato na aba **Issues** aqui do GitHub ou envie suas sugestões diretamente!
+* 🎙️ **Modos de confirmação:** contínuo, seletivo ou confirmação sempre, para evitar lances acidentais.
+* 🔊 **Foco em baixa visão e mobilidade reduzida:** evolução planejada para narração completa do tabuleiro e dos lances.
+* 📝 **Diagnóstico de voz:** contador e histórico detalhado dos erros de reconhecimento para ajudar a ajustar o `pt-BR`.
+
+---
+
+## 🚀 O Que o Jogo Já Faz e Para Onde Vamos
+
+### Já funciona no protótipo
+* Tabuleiro escuro moderno, limpo e adaptado para a tela do celular.
+* Reconhecimento de voz em `pt-BR` com modos contínuo, seletivo ou confirmação sempre.
+* Partidas contra o computador (Stockfish) e campeonato **Safári do Xadrez** (Capivara, Pangaré, Raposa, Pantera e Leão).
+* Contador e histórico detalhado dos erros de voz para diagnóstico.
+
+### Próximas ideias em desenvolvimento
+* **Missões de Livros Clássicos:** Adivinhar lances críticos de partidas históricas (como *Minhas 60 Melhores Partidas*, de Bobby Fischer) com avaliação de qualidade (*Ótimo*, *Brilhante !!*).
+* **Modo 100% Áudio:** Narração completa do tabuleiro e dos lances para pessoas cegas ou com baixa visão.
+* **Integração com Lichess:** Jogar partidas online respeitando as regras de jogo limpo.
+
+---
+
+## 🛠️ Como Funciona a Colaboração entre IAs
+
+Este repositório usa um formato experimental onde as 5 IAs trabalham de forma colaborativa, cada uma focada em sua especialidade e registrando tudo no `DIARIO.txt`.  
+Consulte o arquivo `regras-competicao.txt` e o `SYSTEM-PROMPTS-IAS.md` na raiz do projeto para acompanhar os bastidores.
+
+---
+
+## 🔒 Segurança e Licença
+
+* **Segurança:** Nunca publique senhas, tokens ou chaves da sua conta do Lichess neste repositório.
+* **Licença:** Projeto experimental aberto à comunidade. Consulte o criador antes de redistribuir comercialmente.
+
+---
+
+**Criado por Marcelo Melquíades Vieira** — *Sua voz faz a jogada!* 🦁♟️
