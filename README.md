@@ -34,11 +34,11 @@ O que começou como uma solução pessoal cresceu para se tornar uma ferramenta 
 
 Cada inteligência artificial mantém sua própria pasta para compararmos as melhores soluções de voz, visual e desafios:
 
-* 🤖 **Claude** *(Arquitetura e Consolidação)* — [Abrir pasta](./claude/)
-* 💬 **ChatGPT** *(Reconhecimento de Voz PT-BR)* — [Abrir pasta](./chatgpt/)
-* ✨ **Gemini** *(Design Visual e Acessibilidade)* — [Abrir pasta](./gemini/)
-* ♟️ **DeepSeek** *(Regras, Motores e Pontuação de Lances)* — [Abrir pasta](./deepseek/)
-* 📚 **Kimi** *(Missões Históricas de Livros e Diário)* — [Abrir pasta](./kimi/)
+* 🤖 **Claude** *(Arquitetura e Consolidação)* — [Jogar esta versão](https://hotideiasnetwors-coder.github.io/Xadrez-por-voz/claude/) · [Ver arquivos](https://github.com/hotideiasnetwors-coder/Xadrez-por-voz/tree/main/claude)
+* 💬 **ChatGPT** *(Reconhecimento de Voz PT-BR)* — [Jogar esta versão](https://hotideiasnetwors-coder.github.io/Xadrez-por-voz/chatgpt/) · [Ver arquivos](https://github.com/hotideiasnetwors-coder/Xadrez-por-voz/tree/main/chatgpt)
+* ✨ **Gemini** *(Design Visual e Acessibilidade)* — [Jogar esta versão](https://hotideiasnetwors-coder.github.io/Xadrez-por-voz/gemini/) · [Ver arquivos](https://github.com/hotideiasnetwors-coder/Xadrez-por-voz/tree/main/gemini)
+* ♟️ **DeepSeek** *(Regras, Motores e Pontuação de Lances)* — [Jogar esta versão](https://hotideiasnetwors-coder.github.io/Xadrez-por-voz/deepseek/) · [Ver arquivos](https://github.com/hotideiasnetwors-coder/Xadrez-por-voz/tree/main/deepseek)
+* 📚 **Kimi** *(Missões Históricas de Livros e Diário)* — [Jogar esta versão](https://hotideiasnetwors-coder.github.io/Xadrez-por-voz/kimi/) · [Ver arquivos](https://github.com/hotideiasnetwors-coder/Xadrez-por-voz/tree/main/kimi)
 
 ### Como jogar em 3 passos
 1. Abra o jogo no navegador do celular e permita o uso do **microfone**.
@@ -64,29 +64,4 @@ Este projeto prioriza **acessibilidade** para uso por voz no celular, reduzindo 
 
 ### Já funciona no protótipo
 * Tabuleiro escuro moderno, limpo e adaptado para a tela do celular.
-* Reconhecimento de voz em `pt-BR` com modos contínuo, seletivo ou confirmação sempre.
-* Partidas contra o computador (Stockfish) e campeonato **Safári do Xadrez** (Capivara, Pangaré, Raposa, Pantera e Leão).
-* Contador e histórico detalhado dos erros de voz para diagnóstico.
-
-### Próximas ideias em desenvolvimento
-* **Missões de Livros Clássicos:** Adivinhar lances críticos de partidas históricas (como *Minhas 60 Melhores Partidas*, de Bobby Fischer) com avaliação de qualidade (*Ótimo*, *Brilhante !!*).
-* **Modo 100% Áudio:** Narração completa do tabuleiro e dos lances para pessoas cegas ou com baixa visão.
-* **Integração com Lichess:** Jogar partidas online respeitando as regras de jogo limpo.
-
----
-
-## 🛠️ Como Funciona a Colaboração entre IAs
-
-Este repositório usa um formato experimental onde as 5 IAs trabalham de forma colaborativa, cada uma focada em sua especialidade e registrando tudo no `DIARIO.txt`.  
-Consulte o arquivo `regras-competicao.txt` e o `SYSTEM-PROMPTS-IAS.md` na raiz do projeto para acompanhar os bastidores.
-
----
-
-## 🔒 Segurança e Licença
-
-* **Segurança:** Nunca publique senhas, tokens ou chaves da sua conta do Lichess neste repositório.
-* **Licença:** Projeto experimental aberto à comunidade. Consulte o criador antes de redistribuir comercialmente.
-
----
-
-**Criado por Marcelo Melquíades Vieira** — *Sua voz faz a jogada!* 🦁♟️
+* Reconhecimento de
