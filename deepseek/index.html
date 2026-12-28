@@ -137,7 +137,7 @@
     .pass { color: #86efac; }
     .fail { color: #fda4af; }
 
-    /* ===== Estrelas / tempo excedido (aditivo, sem alterar o layout) ===== */
+    /* ===== Estrelas / tempo excedido ===== */
     .stars { display: inline-flex; gap: 2px; font-size: 0.9rem; vertical-align: middle; }
     .stars .on { color: #e8c56a; }
     .stars .off { color: #5a544c; }
@@ -153,6 +153,29 @@
       font-size: 0.68rem; font-weight: 800; letter-spacing: .04em;
     }
     .treino-badge.show { display: inline-block; }
+
+    /* ===== Pós-abandono / Revisor ===== */
+    .pos-abandono {
+      display: none; margin-top: 8px; padding: 10px; border-radius: 10px;
+      background: rgba(225, 29, 72, 0.12); border: 1px solid var(--danger);
+      color: #fecdd3; font-size: 0.86rem; font-weight: 700; text-align: center;
+    }
+    .pos-abandono.show { display: block; }
+    .pos-btns { display: flex; gap: 8px; margin-top: 8px; }
+    .pos-btns .btn { flex: 1; }
+    .revisor {
+      display: none; margin-top: 10px; padding: 10px; border-radius: 10px;
+      background: #171614; border: 1px solid var(--border);
+    }
+    .revisor.show { display: block; }
+    .revisor-title { font-size: 0.78rem; color: var(--muted); font-weight: 800; letter-spacing: .04em; margin-bottom: 6px; }
+    .revisor-san {
+      font-family: ui-monospace, monospace; font-size: 0.82rem; color: #e5e2dc;
+      background: #141311; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px; max-height: 140px; overflow-y: auto; white-space: pre-wrap;
+    }
+    .revisor-ctrl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .revisor-ctrl .btn { flex: 1; min-width: 44px; text-align: center; padding: 8px 6px; }
   </style>
 <meta name="google" content="notranslate">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@400;600;800&display=swap">
@@ -163,7 +186,7 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
 .tela{position:fixed;inset:0;z-index:100;overflow:auto;padding:68px 22px 24px;background:#141311;color:#f5f4f0;text-align:center;font:400 1.05rem Outfit,sans-serif}
 .tela h2{font:800 1.9rem Cinzel,serif;color:#e8c56a;letter-spacing:.04em;margin:8px 0 14px;padding-bottom:12px;border-bottom:1px solid #8a6d2f}
 .tela p{margin:12px 0;color:#cfc9bf}
-.tela button{display:block;width:100%;margin:12px 0;padding:16px;border-radius:14px;border:1px solid #8a6d2f;background:#262421;color:#f5f4f0;font:600 1.15rem Outfit,sans-serif;letter-spacing:.02em}
+.tela button{display:block;width:100%;margin:12px 0;padding:16px;border-radius:14px;border:1px solid #8a6d2f;background:#262421;color:#f5f4f0;font:600 1.15rem Outfit,sans-serif;letter-spacing:.02em;cursor:pointer}
 .tela button:first-of-type{background:#e8c56a;color:#1a1917;border-color:#e8c56a}
 .nivel{display:flex;align-items:center;gap:12px;margin:8px 0;padding:8px 12px;border-radius:14px;background:#262421;border:1px solid #3d3a36;text-align:left;font:600 1.1rem Cinzel,serif}
 .nivel.atual{border-color:#e8c56a}.nivel span{margin-left:auto;color:#e8c56a}
@@ -194,6 +217,30 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
           <span id="clockWhite" class="clock active">10:00</span>
         </div>
         <div id="tempoFlag" class="tempo-flag" role="status" aria-live="polite"></div>
+
+        <!-- Pós-abandono -->
+        <div id="posAbandono" class="pos-abandono">
+          <div id="posAbandonoMsg">Partida encerrada por abandono.</div>
+          <div class="pos-btns">
+            <button id="btnContinuarPraticando" class="btn ok" type="button">Continuar praticando</button>
+            <button id="btnMenuSafari" class="btn warn" type="button">Menu Safari</button>
+          </div>
+        </div>
+
+        <!-- Revisor -->
+        <div id="revisor" class="revisor">
+          <div class="revisor-title">REVER A PARTIDA (NOTAÇÃO ALGÉBRICA)</div>
+          <div id="revisorSan" class="revisor-san">Nenhum lance.</div>
+          <div class="revisor-ctrl">
+            <button id="revInicio" class="btn" type="button" title="Ir para o início">⏮</button>
+            <button id="revVoltar" class="btn" type="button" title="Voltar um lance">◀</button>
+            <button id="revPlay" class="btn ok" type="button" title="Reproduzir">▶ Play</button>
+            <button id="revStop" class="btn cancel" type="button" title="Parar">⏹ Stop</button>
+            <button id="revAvancar" class="btn" type="button" title="Avançar um lance">▶</button>
+            <button id="revFim" class="btn" type="button" title="Ir para o fim">⏭</button>
+          </div>
+        </div>
+
         <div class="card">
           <div class="row" style="justify-content:space-between;">
             <strong style="font-size:0.82rem;color:var(--muted);">HISTÓRICO (SAN)</strong>
@@ -314,7 +361,6 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
       let terminalLocked = false, pendingAbandon = false;
       let gateTimer = null, aiTimer = null, selectedSq = null, lastMove = null, pendingMove = null, recognition = null;
 
-      /* ===== Relógios: Blitz 5+3, Rápidas 10+5, Clássicas 15+0, Treino sem relógio ===== */
       const MODE_CLOCKS = { continuo: 300, seletivo: 600, sempre: 900, treino: 0 };
       const MODE_INCREMENTS = { continuo: 3, seletivo: 5, sempre: 0, treino: 0 };
       let whiteSec = MODE_CLOCKS.seletivo, blackSec = MODE_CLOCKS.seletivo, clockInterval = null;
@@ -336,6 +382,10 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
       const elTempoFlag = document.getElementById('tempoFlag');
       const elTreinoBadge = document.getElementById('treinoBadge');
       const elStarCount = document.getElementById('starCount');
+      const elPosAbandono = document.getElementById('posAbandono');
+      const elPosAbandonoMsg = document.getElementById('posAbandonoMsg');
+      const elRevisor = document.getElementById('revisor');
+      const elRevisorSan = document.getElementById('revisorSan');
 
       function log(msg, cls = '') {
         const line = document.createElement('div');
@@ -524,7 +574,7 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         tela.className = 'tela';
         tela.innerHTML = html;
         const botao = (texto, acao) => { const b = document.createElement('button'); b.textContent = texto; b.onclick = acao; tela.appendChild(b); };
-        botoes.forEach(([texto, cmd]) => botao(texto, () => comandoDeVoz(cmd)));
+        botoes.forEach(([texto, cmd]) => botao(texto, () => { if (typeof cmd === 'function') cmd(); else comandoDeVoz(cmd); }));
         if (!voiceActive) botao('🎙️ Ligar a voz', (e) => { elOneBtn.click(); e.target.remove(); });
         document.body.appendChild(tela);
       }
@@ -603,8 +653,49 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         pop.style.cssText = 'position:fixed;top:32%;left:8%;right:8%;z-index:102;padding:22px 16px;border-radius:16px;background:rgba(20,19,17,.94);color:#f5f4f0;border:2px solid #e8c56a;text-align:center;font:800 1.4rem Cinzel,serif';
         pop.innerHTML = `${res === 'v' ? '🎉 Parabéns, você ganhou!' : res === 'd' ? 'Você perdeu' : 'Empate ' + motivo}<br><small style="color:#e8c56a">${cor}</small>`;
         document.body.appendChild(pop); esperando = true;
-        setTimeout(() => { pop.remove(); esperando = false; telaResultado(); }, 4500);
+        setTimeout(() => { pop.remove(); esperando = false; if (motivoEspecial === 'abandono') { mostrarPosAbandono(titulo); } else { telaResultado(); } }, 4500);
       }
+
+      /* ===== Pós-abandono e revisor ===== */
+      let revisorPos = 0, revisorTimer = null, revisorLances = [];
+      function mostrarPosAbandono(msg) {
+        elPosAbandonoMsg.textContent = msg || 'Partida encerrada por abandono.';
+        elPosAbandono.classList.add('show');
+        elRevisor.classList.add('show');
+        prepararRevisor();
+      }
+      function prepararRevisor() {
+        revisorLances = game.history({ verbose: true }) || [];
+        revisorPos = revisorLances.length;
+        renderRevisor();
+      }
+      function renderRevisor() {
+        if (!revisorLances.length) { elRevisorSan.textContent = 'Nenhum lance.'; return; }
+        const partes = [];
+        for (let i = 0; i < revisorLances.length; i += 2) {
+          partes.push(`${i / 2 + 1}. ${revisorLances[i].san}${revisorLances[i + 1] ? ' ' + revisorLances[i + 1].san : ''}`);
+        }
+        elRevisorSan.textContent = partes.join('  ');
+        // destaca posição atual
+        const atual = revisorPos > 0 ? revisorLances[revisorPos - 1] : null;
+        if (atual) { lastMove = { from: atual.from, to: atual.to }; } else { lastMove = null; }
+        renderBoard();
+      }
+      function revIrPara(pos) {
+        revisorPos = Math.max(0, Math.min(revisorLances.length, pos));
+        renderRevisor();
+      }
+      function revParar() { if (revisorTimer) { clearInterval(revisorTimer); revisorTimer = null; } }
+      function revPlay() {
+        revParar();
+        if (revisorPos >= revisorLances.length) revisorPos = 0;
+        revisorTimer = setInterval(() => {
+          if (revisorPos >= revisorLances.length) { revParar(); return; }
+          revisorPos++;
+          renderRevisor();
+        }, 700);
+      }
+
       function comandoDeMenu(t) {
         const n = { '1': 1, um: 1, '2': 2, dois: 2, '3': 3, 'três': 3, '4': 4, quatro: 4, '5': 5, cinco: 5 }[t.replace(/^nível /, '')];
         if (t === 'menu') menu();
@@ -988,6 +1079,7 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         if (tempoExcedidoTimer) { clearInterval(tempoExcedidoTimer); tempoExcedidoTimer = null; }
         erros = 0; errosLista = []; mostrarErros();
         game.reset(); terminalLocked = false; pendingAbandon = false; contado = false; lastMove = null; selectedSq = null; pendingMove = null; pendingList = []; elConfirmBox.classList.remove('show');
+        elPosAbandono.classList.remove('show'); elRevisor.classList.remove('show'); revParar(); revisorLances = []; revisorPos = 0;
         const m = document.getElementById('modeSelect').value; whiteSec = MODE_CLOCKS[m]; blackSec = MODE_CLOCKS[m];
         renderBoard(); atualizarTempoFlag();
         setFeedback('Tabuleiro reiniciado', myColor === 'w' ? 'Você joga de brancas.' : 'Você joga de pretas.');
@@ -1031,6 +1123,24 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         });
         log(`Resumo: ${okCount}/${cases.length} aprovados.`);
       });
+
+      /* ===== Botões pós-abandono e revisor (clique direto) ===== */
+      document.getElementById('btnContinuarPraticando').addEventListener('click', () => {
+        terminalLocked = false; contado = false;
+        elPosAbandono.classList.remove('show');
+        setFeedback('Modo treino', 'Você pode continuar praticando livremente.', '');
+        renderBoard();
+      });
+      document.getElementById('btnMenuSafari').addEventListener('click', () => {
+        elPosAbandono.classList.remove('show'); elRevisor.classList.remove('show'); revParar();
+        menu();
+      });
+      document.getElementById('revInicio').addEventListener('click', () => { revParar(); revIrPara(0); });
+      document.getElementById('revVoltar').addEventListener('click', () => { revParar(); revIrPara(revisorPos - 1); });
+      document.getElementById('revPlay').addEventListener('click', () => { revPlay(); });
+      document.getElementById('revStop').addEventListener('click', () => { revParar(); });
+      document.getElementById('revAvancar').addEventListener('click', () => { revParar(); revIrPara(revisorPos + 1); });
+      document.getElementById('revFim').addEventListener('click', () => { revParar(); revIrPara(revisorLances.length); });
 
       renderBoard();
       atualizarTempoFlag();
