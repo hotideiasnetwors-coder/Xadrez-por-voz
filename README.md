@@ -3,7 +3,7 @@
 > **💡 Busco ideias e testes práticos — você não precisa saber programar!**  
 > **Sua voz faz a jogada!** Projeto aberto de xadrez acessível para jogar 100% pelo celular usando comandos de voz em português brasileiro.
 >
-> ▶️ **[Jogar Agora](https://SEU-USUARIO.github.io/NOME-DO-REPO/index.html)** · ♿ **[Acessibilidade](#acessibilidade)**
+> ▶️ **[Jogar Agora](https://hotideiasnetwors-coder.github.io/Xadrez-por-voz/)** · ♿ **[Acessibilidade](#acessibilidade)**
 
 ---
 
@@ -16,7 +16,7 @@ Você não precisa escrever uma única linha de código para fazer a diferença.
 * 🎙️ **Teste no seu celular** e conte quais comandos de voz funcionaram bem ou falharam com o seu sotaque.
 * 🎨 **Dê palpites no visual e na facilidade de uso** (botões, cores, sons e leitura falada).
 
-👉 **[Clique aqui para deixar sua ideia ou relato na aba Issues](https://github.com/SEU-USUARIO/NOME-DO-REPO/issues)**
+👉 **[Clique aqui para deixar sua ideia ou relato na aba Issues](https://github.com/hotideiasnetwors-coder/Xadrez-por-voz/issues)**
 
 ---
 
@@ -30,7 +30,7 @@ O que começou como uma solução pessoal cresceu para se tornar uma ferramenta 
 
 ## 🎮 Experimente Agora no Celular
 
-* ▶️ **[Jogar Agora (Versão Principal)](https://SEU-USUARIO.github.io/NOME-DO-REPO/index.html)**
+* ▶️ **[Jogar Agora (Versão Principal)](https://hotideiasnetwors-coder.github.io/Xadrez-por-voz/)**
 
 Cada inteligência artificial mantém sua própria pasta para compararmos as melhores soluções de voz, visual e desafios:
 
