@@ -137,12 +137,12 @@
     .pass { color: #86efac; }
     .fail { color: #fda4af; }
 
-    /* ===== Estrelas / tempo excedido ===== */
+    /* ===== Estrelas / tempo excedido (aditivo, sem alterar o layout) ===== */
     .stars { display: inline-flex; gap: 2px; font-size: 0.9rem; vertical-align: middle; }
     .stars .on { color: #e8c56a; }
     .stars .off { color: #5a544c; }
     .tempo-flag {
-      display: none; margin-top: 6px; padding: 6px 10px; border-radius: 8px;
+      display: none; margin-top: 2px; padding: 6px 10px; border-radius: 8px;
       background: rgba(225, 29, 72, 0.16); border: 1px solid var(--danger);
       color: #fecdd3; font-size: 0.78rem; font-weight: 700;
     }
@@ -318,10 +318,10 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
       const MODE_CLOCKS = { continuo: 300, seletivo: 600, sempre: 900, treino: 0 };
       const MODE_INCREMENTS = { continuo: 3, seletivo: 5, sempre: 0, treino: 0 };
       let whiteSec = MODE_CLOCKS.seletivo, blackSec = MODE_CLOCKS.seletivo, clockInterval = null;
-      let relogioIniciado = false;      // só começa no primeiro lance
-      let tempoExcedido = false;        // tempo esgotado -> derrota oficial, treino livre
-      let tempoExcedidoLado = null;     // 'w' | 'b'
-      let tempoExcedidoSeg = 0;         // contador de tempo excedido (para exibir)
+      let relogioIniciado = false;
+      let tempoExcedido = false;
+      let tempoExcedidoLado = null;
+      let tempoExcedidoSeg = 0;
       let tempoExcedidoTimer = null;
 
       const elBoard = document.getElementById('board');
@@ -335,4 +335,708 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
       const elOneBtn = document.getElementById('oneBtn');
       const elTempoFlag = document.getElementById('tempoFlag');
       const elTreinoBadge = document.getElementById('treinoBadge');
- 
+      const elStarCount = document.getElementById('starCount');
+
+      function log(msg, cls = '') {
+        const line = document.createElement('div');
+        if (cls) line.className = cls;
+        line.textContent = `[${new Date().toLocaleTimeString('pt-BR')}] ${msg}`;
+        elLog.prepend(line);
+      }
+      function setMicUI(state, label) { elMicDot.className = 'dot' + (state ? ` ${state}` : ''); elMicLabel.textContent = label; }
+      function setFeedback(title, sub, type = '') {
+        elFeedback.className = 'feedback' + (type ? ` ${type}` : '');
+        elFeedback.innerHTML = `<div><strong>${title}</strong></div><div class="muted">${sub}</div>`;
+      }
+      function fmtClock(sec) { const s = Math.max(0, sec); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
+      function renderClocks() {
+        const semRel = MODE_CLOCKS[document.getElementById('modeSelect').value] === 0;
+        const cw = document.getElementById('clockWhite'), cb = document.getElementById('clockBlack');
+        cw.textContent = semRel ? '--:--' : fmtClock(myColor === 'w' ? whiteSec : blackSec);
+        cb.textContent = semRel ? '--:--' : fmtClock(myColor === 'w' ? blackSec : whiteSec);
+        cw.classList.toggle('off', semRel); cb.classList.toggle('off', semRel);
+        const wTurn = game && game.turn() === myColor;
+        cw.classList.toggle('active', !semRel && wTurn);
+        cb.classList.toggle('active', !semRel && !wTurn);
+      }
+      function applyIncrement() {
+        if (semRelogio || !game) return;
+        const increment = MODE_INCREMENTS[document.getElementById("modeSelect").value] || 0;
+        if (!increment) return;
+        const mover = game.turn() === "w" ? "b" : "w";
+        if (mover === "w") whiteSec += increment; else blackSec += increment;
+        renderClocks();
+      }
+      function stopClock() { if (clockInterval) { clearInterval(clockInterval); clockInterval = null; } }
+      function startClock() {
+        if (clockInterval || semRelogio || timeUp || !game || game.game_over()) return;
+        if (tempoExcedido) return;
+        relogioIniciado = true;
+        clockInterval = setInterval(() => {
+          if (!game || game.game_over()) { clearInterval(clockInterval); clockInterval = null; return; }
+          if (tempoExcedido) return;
+          if (game.turn() === 'w') whiteSec = Math.max(0, whiteSec - 1);
+          else blackSec = Math.max(0, blackSec - 1);
+          renderClocks();
+          if (whiteSec === 0 || blackSec === 0) { clearInterval(clockInterval); clockInterval = null; tempoAcabou(); }
+        }, 1000);
+      }
+
+      function renderBoard() {
+        if (!game) return;
+        elBoard.innerHTML = '';
+        const files = 'abcdefgh';
+        const b = game.board();
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const rr = myColor === 'w' ? r : 7 - r, cc = myColor === 'w' ? c : 7 - c;
+            const sqName = files[cc] + (8 - rr);
+            const isLight = (r + c) % 2 === 0;
+            const sq = document.createElement('div');
+            sq.className = `sq ${isLight ? 'light' : 'dark'}`;
+            if (lastMove && (lastMove.from === sqName || lastMove.to === sqName)) sq.classList.add('last-move');
+            if (selectedSq === sqName) sq.classList.add('selected');
+            if (c === 0) { const rk = document.createElement('span'); rk.className = 'coord-r'; rk.textContent = String(8 - rr); sq.appendChild(rk); }
+            if (r === 7) { const fl = document.createElement('span'); fl.className = 'coord-f'; fl.textContent = files[cc]; sq.appendChild(fl); }
+            const p = b[rr][cc];
+            if (p) sq.innerHTML += pieceSVG(p.color, p.type);
+            sq.addEventListener('click', () => onSquareClick(sqName));
+            elBoard.appendChild(sq);
+          }
+        }
+        const hist = game.history();
+        if (!hist.length) document.getElementById('historyBox').textContent = 'Nenhum lance ainda.';
+        else {
+          const pairs = [];
+          for (let i = 0; i < hist.length; i += 2) pairs.push(`${i / 2 + 1}. ${hist[i]}${hist[i + 1] ? ' ' + hist[i + 1] : ''}`);
+          document.getElementById('historyBox').textContent = pairs.join('  ');
+        }
+        document.getElementById('turnText').textContent = game.game_over() ? '• Fim de jogo' : (game.turn() === myColor ? '• Sua vez' : '• Vez do BOT');
+        renderClocks();
+        atualizarEstrelasUI();
+      }
+
+      function onSquareClick(sq) {
+        if (!game || terminalLocked || game.game_over()) return;
+        if (document.getElementById('aiToggle').checked && game.turn() !== myColor) return;
+        const piece = game.get(sq);
+        if (!selectedSq) { if (piece && piece.color === game.turn()) { selectedSq = sq; renderBoard(); } return; }
+        if (selectedSq === sq) { selectedSq = null; renderBoard(); return; }
+        const mv = game.move({ from: selectedSq, to: sq, promotion: 'q' });
+        selectedSq = null;
+        if (mv) finishPlayerMove(mv, 'Toque');
+        else { selectedSq = (piece && piece.color === game.turn()) ? sq : null; renderBoard(); }
+      }
+
+      const PIECE_MAP = { cavalo: 'n', cavalho: 'n', cav: 'n', horse: 'n', bispo: 'b', bispu: 'b', torre: 'r', tore: 'r', tori: 'r', torri: 'r', dama: 'q', rainha: 'q', rei: 'k', peao: 'p', piao: 'p', pe: 'p', peaozinho: 'p' };
+      const CAPTURE_OPS = new Set(['toma', 'tomou', 'tomar', 'come', 'comeu', 'captura', 'capturou', 'capturar', 'pega', 'pegou', 'xis', 'x', 'versus', 'versos', 'contra', 'vs', 'comi', 'com', 'mata', 'matou']);
+      const AMBIG_COLS = new Set(['b', 'c', 'd', 'e', 'g']);
+      const COL_MAP = { a: 'a', ah: 'a', ar: 'a', aco: 'a', b: 'b', be: 'b', 'bê': 'b', bi: 'b', c: 'c', ce: 'c', 'cê': 'c', se: 'c', si: 'c', d: 'd', de: 'd', 'dê': 'd', di: 'd', e: 'e', 'é': 'e', 'ê': 'e', eh: 'e', he: 'e', f: 'f', efe: 'f', 'éfe': 'f', g: 'g', ge: 'g', 'gê': 'g', ji: 'g', h: 'h', aga: 'h', 'agá': 'h', haga: 'h' };
+      const ROW_MAP = { '1': '1', um: '1', uma: '1', '2': '2', dois: '2', duas: '2', '3': '3', tres: '3', 'três': '3', '4': '4', quatro: '4', '5': '5', cinco: '5', '6': '6', seis: '6', meia: '6', '7': '7', sete: '7', '8': '8', oito: '8' };
+
+      function normalizePT(raw) {
+        return String(raw || '').toLowerCase()
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/[.,!?;:\-–—/]+/g, ' ')
+          .replace(/\b(rock|rok|roc|roque)\b/g, 'roque')
+          .replace(/\b(cavalho|cavalo|cavalos|cav)\b/g, 'cavalo')
+          .replace(/\b(tori|torri|tore|torres)\b/g, 'torre')
+          .replace(/\b(ar|aco)\b/g, 'a')
+          .replace(/\b(piao|pioes|peao|peoes|pe)\b/g, 'peao')
+          .replace(/\b(versus|versos|versus|vs)\b/g, 'toma')
+          .replace(/\b(comeu|come|capturou|captura|pegou|pega|matou|mata)\b/g, 'toma')
+          .replace(/\b(e|eh|he)\s*([1-8])\b/g, 'e$2')
+          .replace(/\s+/g, ' ').trim();
+      }
+
+      function extractSquares(tokens, txt) {
+        const out = [], re = /\b([a-h])\s*([1-8])\b/g;
+        let m;
+        while ((m = re.exec(txt)) !== null) out.push(m[1] + m[2]);
+        if (out.length) return out;
+        for (let i = 0; i < tokens.length - 1; i++) {
+          if (COL_MAP[tokens[i]] && ROW_MAP[tokens[i + 1]]) { out.push(COL_MAP[tokens[i]] + ROW_MAP[tokens[i + 1]]); i++; }
+        }
+        return out;
+      }
+
+      const NOMES = { k: 'rei', q: 'dama', r: 'torre', b: 'bispo', n: 'cavalo', p: 'peão' };
+      let pendingList = [], wantReset = false, myColor = 'w', timeUp = null, semRelogio = false;
+      function fecharTempo() { if (timeUp) timeUp.remove(); timeUp = null; }
+      function treinoPermitido() { return tempoExcedido; }
+      function atualizarTempoFlag() {
+        if (tempoExcedido) {
+          elTempoFlag.classList.add('show');
+          const lado = tempoExcedidoLado === 'w' ? 'Você' : 'O computador';
+          const mm = String(Math.floor(tempoExcedidoSeg / 60)).padStart(2, '0');
+          const ss = String(tempoExcedidoSeg % 60).padStart(2, '0');
+          elTempoFlag.textContent = `⏰ Tempo excedido (${lado}) — ${mm}:${ss}. Derrota registrada (0★). Continue apenas para treino.`;
+          elTreinoBadge.classList.add('show');
+        } else {
+          elTempoFlag.classList.remove('show');
+          elTreinoBadge.classList.remove('show');
+        }
+      }
+      function iniciarContadorTempoExcedido() {
+        tempoExcedidoSeg = 0;
+        if (tempoExcedidoTimer) clearInterval(tempoExcedidoTimer);
+        tempoExcedidoTimer = setInterval(() => { if (tempoExcedido) { tempoExcedidoSeg++; atualizarTempoFlag(); } }, 1000);
+        atualizarTempoFlag();
+      }
+      function tempoAcabou() {
+        if (tempoExcedido) return;
+        tempoExcedido = true;
+        stopClock();
+        clearTimeout(aiTimer);
+        tempoExcedidoLado = whiteSec === 0 ? 'w' : 'b';
+        registrarResultadoOficial('derrota_tempo', tempoExcedidoLado);
+        iniciarContadorTempoExcedido();
+        setFeedback('⏰ Tempo excedido', tempoExcedidoLado === 'w'
+          ? 'Você perdeu no tempo (0★). Pode continuar jogando apenas para treino.'
+          : 'O computador estourou o tempo. Vitória registrada (1★). Continue para treino se quiser.', 'warn');
+        speak(tempoExcedidoLado === 'w'
+          ? 'Tempo excedido. Você perdeu no tempo. Pode continuar apenas para treino.'
+          : 'O computador estourou o tempo. Vitória registrada.');
+        renderClocks();
+        renderBoard();
+        if (!game.game_over() && document.getElementById('aiToggle').checked && game.turn() !== myColor) scheduleAI();
+      }
+
+      function falado(m) {
+        const fim = m.san.includes('#') ? ', xeque-mate' : m.san.includes('+') ? ', xeque' : '';
+        if (m.san.startsWith('O-O-O')) return 'roque grande' + fim;
+        if (m.san.startsWith('O-O')) return 'roque pequeno' + fim;
+        const alvo = m.captured ? ` toma ${NOMES[m.captured]} em ${m.to}` : ` ${m.to}`;
+        return NOMES[m.piece] + alvo + (m.promotion ? `, vira ${NOMES[m.promotion]}` : '') + fim;
+      }
+      function limparPendencias() { pendingList = []; pendingMove = null; elConfirmBox.classList.remove('show'); }
+
+      let camp = null, tela = null, estadoTela = '', contado = false;
+      const salvar = () => { try { localStorage.setItem(location.pathname + 'camp', JSON.stringify(camp)); } catch (_) {} };
+      const lerCamp = () => { try { return JSON.parse(localStorage.getItem(location.pathname + 'camp')); } catch (_) { return null; } };
+      function fechar() { if (tela) tela.remove(); tela = null; estadoTela = ''; }
+      function escada() {
+        return [5, 4, 3, 2, 1].map(n => `<div class="nivel${camp && n === camp.n ? ' atual' : ''}">${med(n, 44)} ${NOME_NIVEL[n]}<span>${camp && n < camp.n ? '★★' : camp && n === camp.n ? '★'.repeat(camp.v) + '☆'.repeat(2 - camp.v) : '☆☆'}</span></div>`).join('');
+      }
+      function mostrar(estado, html, botoes) {
+        fechar(); estadoTela = estado;
+        tela = document.createElement('div'); tela.setAttribute('role', 'dialog');
+        tela.className = 'tela';
+        tela.innerHTML = html;
+        const botao = (texto, acao) => { const b = document.createElement('button'); b.textContent = texto; b.onclick = acao; tela.appendChild(b); };
+        botoes.forEach(([texto, cmd]) => botao(texto, () => comandoDeVoz(cmd)));
+        if (!voiceActive) botao('🎙️ Ligar a voz', (e) => { elOneBtn.click(); e.target.remove(); });
+        document.body.appendChild(tela);
+      }
+      function menu() { camp = null; mostrarNivel(); mostrar('inicio', `<h2>Xadrez por Voz</h2><p>${[1, 2, 3, 4, 5].map(n => med(n, 56)).join(' ')}</p>`, [['🏆 Safári do Xadrez', 'campeonato'], ['♟ Jogar livre', 'jogar livre']]); }
+      function escolherNivel() {
+        const salvo = lerCamp();
+        mostrar('nivel', `<h2>🏆 Safári do Xadrez</h2><p>Diga o nível inicial: um a cinco${salvo ? ', ou continuar' : ''}.</p>`,
+          [...(salvo ? [['▶ Continuar', 'continuar']] : []), ...[1, 2, 3, 4, 5].map(n => [`${n}. ${NOME_NIVEL[n]}`, String(n)])]);
+      }
+      function partida(cor) {
+        erros = 0; errosLista = []; myColor = cor; contado = false;
+        tempoExcedido = false; tempoExcedidoLado = null; tempoExcedidoSeg = 0; relogioIniciado = false;
+        if (tempoExcedidoTimer) { clearInterval(tempoExcedidoTimer); tempoExcedidoTimer = null; }
+        limparPendencias();
+        if (camp) { nivel = camp.n; camp.cor = cor; salvar(); }
+        mostrarNivel(); fechar(); document.getElementById('resetBtn').click();
+      }
+      let ultimoResultado = null;
+      const limpo = (x) => String(x).replace(/[<>&]/g, '');
+      function verErros() {
+        const itens = errosLista.map(e => `<div class="nivel" style="display:block;font-family:Outfit,sans-serif">❌ Transcrição recebida: <b>${limpo(e.dito)}</b><br>Diagnóstico: ${e.tipo === 'IMPRECISO' ? 'O comando ficou ambíguo; informe a origem e o destino.' : 'O texto reconhecido não gerou um lance legal nesta posição.'}<br>Confiança do microfone: ${Number(e.confianca || 0).toFixed(2)}</div>`).join('');
+        mostrar('erros', `<h2>Erros de voz</h2>${itens || '<p>Nenhum erro. Parabéns!</p>'}<p>Diga voltar.</p>`, [['Voltar', 'voltar']]);
+      }
+      function telaResultado() {
+        const [titulo] = ultimoResultado;
+        mostrar('resultado', `<h2>${titulo}</h2>${camp ? escada() : ''}<p>Diga continuar, ver erros ou menu.</p>`, [['▶ Continuar', 'continuar'], [`Ver erros de voz (${erros})`, 'ver erros'], ['Menu', 'menu'], ['⬇ Baixar registro', 'baixar registro']]);
+      }
+
+      function estrelasDoNivel(c) { return c ? Math.min(2, Math.max(0, c.v || 0)) : 0; }
+      function atualizarEstrelasUI() {
+        const st = camp ? Math.max(0, Number(camp.estrelas) || 0) : 0;
+        elStarCount.textContent = st;
+      }
+      function registrarResultadoOficial(tipo, lado) {
+        if (contado) return;
+        contado = true;
+        terminalLocked = false;
+        clearTimeout(aiTimer);
+        stopClock();
+        let estrelas = 0;
+        if (tipo === 'vitoria') estrelas = 1;
+        else if (tipo === 'empate') estrelas = 0.5;
+        else estrelas = 0;
+        anotar(`FIM OFICIAL | tipo=${tipo} | lado=${lado || '—'} | estrelas=${estrelas} | capivaradas=${erros} | FEN=${game.fen()}`);
+        if (camp) {
+          camp.estrelas = (Number(camp.estrelas) || 0) + estrelas;
+          if (tipo === 'vitoria') {
+            camp.v = (camp.v || 0) + 1;
+            if (camp.v >= 2) {
+              if (camp.n < 5) { camp.n++; camp.v = 0; } else { camp.v = 2; }
+            }
+          } else if (tipo === 'empate') {
+            camp.v = (camp.v || 0) + 0.5;
+            if (camp.v >= 2) {
+              if (camp.n < 5) { camp.n++; camp.v = 0; } else { camp.v = 2; }
+            }
+          }
+          salvar();
+          atualizarEstrelasUI();
+        }
+      }
+
+      function resultado(res, motivoEspecial = '') {
+        if (contado) return;
+        let tipo = res === 'v' ? 'vitoria' : res === 'd' ? 'derrota' : 'empate';
+        terminalLocked = true; pendingAbandon = false;
+        clearTimeout(aiTimer); stopClock(); clearTimeout(reserva);
+        const motivo = game.in_threefold_repetition() ? 'por repetição' : game.in_stalemate() ? 'por afogamento' : game.insufficient_material() ? 'por falta de peças' : game.in_draw() ? 'pela regra dos 50 lances' : '';
+        let titulo = motivoEspecial === 'abandono' ? 'Partida encerrada por abandono' : res === 'v' ? '🎉 Você venceu!' : res === 'd' ? 'O computador venceu' : `Empate ${motivo}`;
+        registrarResultadoOficial(tipo, null);
+        anotar(`FIM | ${titulo.replace(/<[^>]*>/g, " ")} | capivaradas: ${erros} | ${game.pgn()}`);
+        ultimoResultado = [titulo];
+        const cor = res === 'e' ? '' : (res === 'v') === (myColor === 'w') ? 'As brancas ganharam' : 'As pretas ganharam';
+        const pop = document.createElement('div');
+        pop.setAttribute('role', 'alert');
+        pop.style.cssText = 'position:fixed;top:32%;left:8%;right:8%;z-index:102;padding:22px 16px;border-radius:16px;background:rgba(20,19,17,.94);color:#f5f4f0;border:2px solid #e8c56a;text-align:center;font:800 1.4rem Cinzel,serif';
+        pop.innerHTML = `${res === 'v' ? '🎉 Parabéns, você ganhou!' : res === 'd' ? 'Você perdeu' : 'Empate ' + motivo}<br><small style="color:#e8c56a">${cor}</small>`;
+        document.body.appendChild(pop); esperando = true;
+        setTimeout(() => { pop.remove(); esperando = false; telaResultado(); }, 4500);
+      }
+      function comandoDeMenu(t) {
+        const n = { '1': 1, um: 1, '2': 2, dois: 2, '3': 3, 'três': 3, '4': 4, quatro: 4, '5': 5, cinco: 5 }[t.replace(/^nível /, '')];
+        if (t === 'menu') menu();
+        else if (estadoTela === 'resultado' && /^(ver )?erros$/.test(t)) verErros();
+        else if (estadoTela === 'erros' && t === 'voltar') telaResultado();
+        else if (estadoTela === 'inicio' && /^(campeonato|safári|safari|safári do xadrez)$/.test(t)) escolherNivel();
+        else if (estadoTela === 'inicio' && /^(jogar livre|jogo livre|livre)$/.test(t)) { camp = null; partida(myColor); }
+        else if (estadoTela === 'nivel' && (n || t === 'continuar')) {
+          const salvo = lerCamp();
+          if (n) { camp = { n, v: 0, estrelas: 0 }; partida(Math.random() < 0.5 ? 'w' : 'b'); }
+          else if (salvo) { camp = salvo; partida(camp.cor); }
+        }
+        else if (estadoTela === 'resultado' && t === 'continuar') partida(myColor === 'w' ? 'b' : 'w');
+        else speak('');
+        return true;
+      }
+
+      function comandoDeVoz(raw, viaVoice = false) {
+        const t = normalizePT(raw);
+        if (pendingAbandon && !viaVoice) { setFeedback('Confirmação por voz obrigatória', 'Fale “confirmar” ou “cancelar” no microfone.', 'warn'); return true; }
+        if (pendingAbandon) {
+          if (/^sim$/.test(t)) { pendingAbandon = false; terminalLocked = true; limparPendencias(); clearTimeout(aiTimer); stopClock(); resultado('d', 'abandono'); return true; }
+          if (/^nao$/.test(t)) { pendingAbandon = false; setFeedback('Abandono cancelado', 'A partida continua exatamente de onde estava.'); speak('Abandono cancelado. A partida continua.'); return true; }
+          speak('Diga sim para confirmar o abandono ou não para continuar a partida.'); return true;
+        }
+        if (/^(abandonar( a partida)?|abandono|desisto|desistir)$/.test(t) && !terminalLocked && !game.game_over()) { pendingAbandon = true; setFeedback('Confirmar abandono?', 'Diga “sim” para declarar derrota por abandono ou “não” para continuar. A confirmação precisa ser por voz.', 'warn'); speak('Você deseja abandonar a partida? Diga sim ou não.'); return true; }
+        if (terminalLocked || game.game_over()) {
+          if (wantReset && /^(confirmar|sim)$/.test(t)) { wantReset = false; document.getElementById('resetBtn').click(); speak('Nova partida.'); return true; }
+          if (wantReset && /^(cancelar|nao)$/.test(t)) { wantReset = false; speak('Cancelado.'); return true; }
+          if (/^(nova partida|reiniciar)$/.test(t)) { wantReset = true; setFeedback('Nova partida?', 'Diga confirmar ou cancelar.', 'warn'); speak('Começar nova partida? Diga confirmar ou cancelar.'); return true; }
+          if (t === 'menu') { menu(); return true; }
+          return true;
+        }
+        if (/^baixar (o )?registro$/.test(t)) { baixarRegistro(); return true; }
+        if (esperando) return true;
+        if (tela || t === 'menu') return comandoDeMenu(t);
+        if (camp && /^(desfazer|voltar lance|jogar .*)$/.test(t)) { speak(''); return true; }
+        if (timeUp) {
+          if (/^(continuar|continua|sim)$/.test(t)) { fecharTempo(); semRelogio = true; }
+          else if (/^(nova partida|reiniciar)$/.test(t)) { limparPendencias(); document.getElementById('resetBtn').click(); }
+          else speak('');
+          return true;
+        }
+        if (pendingList.length) {
+          const n = { '1': 0, um: 0, '2': 1, dois: 1, '3': 2, 'três': 2, '4': 3, quatro: 3 }[t.replace(/^(opção|número) /, '')];
+          if (n !== undefined && pendingList[n]) { const mv = game.move(pendingList[n].san); limparPendencias(); if (mv) finishPlayerMove(mv, 'Escolha'); return true; }
+          const iguais = pendingList.filter(m => NOMES[m.piece] === t);
+          if (iguais.length === 1) { const mv = game.move(iguais[0].san); limparPendencias(); if (mv) finishPlayerMove(mv, 'Escolha'); return true; }
+          if (/^(cancelar|não)$/.test(t)) { limparPendencias(); speak('Cancelado.'); return true; }
+        }
+        if (wantReset) {
+          wantReset = false;
+          if (/^(confirmar|sim)$/.test(t)) { limparPendencias(); document.getElementById('resetBtn').click(); speak('Nova partida.'); return true; }
+          if (/^(cancelar|não)$/.test(t)) { speak('Cancelado.'); return true; }
+        }
+        const nv = !camp && t.match(/^(nível )?(fácil|médio|difícil)$/);
+        if (nv) { nivel = { 'fácil': 1, 'médio': 3, 'difícil': 5 }[nv[2]]; try { localStorage.setItem(location.pathname + 'nivel', nivel); } catch (_) {} mostrarNivel(); setFeedback('Nível ' + nivel, 'Vale já no próximo lance.'); return true; }
+        const cor = t.match(/^jogar (de |com )?(as )?(pretas|brancas)$/);
+        if (cor) { myColor = cor[3] === 'pretas' ? 'b' : 'w'; limparPendencias(); document.getElementById('resetBtn').click(); speak(''); return true; }
+        if (/^(nova partida|reiniciar)$/.test(t)) { wantReset = true; setFeedback('Nova partida?', 'Diga confirmar ou cancelar.', 'warn'); speak('Começar nova partida? Diga confirmar ou cancelar.'); return true; }
+        if (/^(desfazer|voltar lance)$/.test(t)) { clearTimeout(aiTimer); limparPendencias(); document.getElementById('undoBtn').click(); speak('Lance desfeito.'); return true; }
+        if (/^repetir$/.test(t)) { const h = game.history({ verbose: true }); speak(h.length ? falado(h[h.length - 1]) : 'Nenhum lance ainda.'); return true; }
+        if (/^(parar|pausar)$/.test(t)) { elOneBtn.click(); return true; }
+        const modo = t.match(/^modo (blitz|rápidas|rápida|clássicas|clássica|treino|livre)$/);
+        if (modo) {
+          const sel = document.getElementById('modeSelect');
+          if (modo[1] === 'blitz') sel.value = 'continuo';
+          else if (modo[1].startsWith('r')) sel.value = 'seletivo';
+          else if (modo[1].startsWith('cl')) sel.value = 'sempre';
+          else sel.value = 'treino';
+          sel.dispatchEvent(new Event('change')); speak('Modo ' + modo[1]); return true;
+        }
+        return game.game_over() || (document.getElementById('aiToggle').checked && game.turn() !== myColor);
+      }
+
+      function parseVoice(chessInst, rawPhrase, mode = 'seletivo', confidence = 0.94) {
+        if (terminalLocked || chessInst.game_over()) return { kind: 'LOCKED', norm: 'FIM_DE_JOGO', prefersCapture: false, candidates: [] };
+        const txt = normalizePT(rawPhrase.replace(/\u200B/g, '').replace(/\bs ?([1-8])\b/gi, 'e$1').replace(/\b8([1-8])\b/g, 'e$1'));
+        const tokens = txt.split(' ');
+        const legal = chessInst.moves({ verbose: true });
+
+        if (pendingMove && /\b(confirmar|sim|pode|ok|isso)\b/.test(txt)) return { kind: 'CONFIRM', norm: 'CONFIRMAR', prefersCapture: false, candidates: [pendingMove] };
+        if (pendingMove && /\b(cancelar|nao|não|corrigir)\b/.test(txt)) return { kind: 'CANCEL', norm: 'CANCELAR', prefersCapture: false, candidates: [] };
+
+        const casas = extractSquares(tokens, txt), destino = casas[casas.length - 1];
+        let promos = legal.filter(m => m.promotion && m.to === destino);
+        const peca = tokens.map(x => PIECE_MAP[x]).filter(x => x && x !== 'p' && x !== 'k').pop();
+        if (promos.length && (!peca || /pe[aã]o|pi[aã]o|vira|igual|promov/.test(txt) || !legal.some(m => m.piece === peca && m.to === destino))) {
+          if (casas.length > 1) promos = promos.filter(m => m.from === casas[0]);
+          const escolha = promos.filter(m => m.promotion === (peca || 'q'));
+          return { kind: 'MOVE', norm: `${destino}=${peca || 'q'}`, prefersCapture: false, candidates: escolha, hasAmbiguity: false, missingCapture: false, confidence };
+        }
+
+        const isLongCastle = /(roque|rock|roq).*(grande|longo|maior)|0\s*0\s*0|o\s*o\s*o|ou\s*ou\s*ou|zero\s*zero\s*zero/.test(txt);
+        const isShortCastle = /(roque|rock|roq).*(pequeno|curto|menor)|\b0\s*0\b|\bo\s*o\b|\bou\s*ou\b|zero\s*zero/.test(txt);
+        if (isLongCastle || isShortCastle) {
+          const san = isLongCastle ? 'O-O-O' : 'O-O';
+          const matches = legal.filter(m => m.san.replace('+', '') === san);
+          return { kind: 'MOVE', norm: san, isCastle: true, prefersCapture: false, candidates: matches, hasAmbiguity: false, missingCapture: false, confidence };
+        }
+
+        let prefersCapture = false, capIdx = -1;
+        for (let i = 0; i < tokens.length; i++) { if (CAPTURE_OPS.has(tokens[i])) { prefersCapture = true; capIdx = i; break; } }
+
+        let attacker = null, targetPiece = null;
+        if (capIdx !== -1) {
+          for (let i = 0; i < capIdx; i++) if (PIECE_MAP[tokens[i]]) attacker = PIECE_MAP[tokens[i]];
+          for (let i = capIdx + 1; i < tokens.length; i++) if (PIECE_MAP[tokens[i]]) targetPiece = PIECE_MAP[tokens[i]];
+        } else {
+          for (const t of tokens) if (PIECE_MAP[t]) { attacker = PIECE_MAP[t]; break; }
+        }
+
+        const squares = extractSquares(tokens, txt);
+        if (prefersCapture && (attacker || targetPiece) && squares.length === 0) {
+          const caps = legal.filter(m => Boolean(m.captured) && (!attacker || m.piece === attacker) && (!targetPiece || m.captured === targetPiece));
+          return { kind: 'MOVE', norm: `${attacker || ''}x${targetPiece || ''}`, prefersCapture: true, candidates: caps, hasAmbiguity: caps.length > 1, missingCapture: caps.length === 0, confidence };
+        }
+
+        if (squares.length >= 2 && !prefersCapture) {
+          const fromSq = squares[0], toSq = squares[squares.length - 1];
+          const matches = legal.filter(m => m.from === fromSq && m.to === toSq && (!attacker || m.piece === attacker));
+          return { kind: 'MOVE', norm: `${fromSq}->${toSq}`, prefersCapture: false, candidates: matches, hasAmbiguity: false, missingCapture: false, confidence };
+        }
+
+        let toSq = squares.length ? squares[squares.length - 1] : null;
+        let col = toSq ? toSq[0] : null, row = toSq ? toSq[1] : null;
+        if (!row) {
+          for (const t of tokens) { if (COL_MAP[t]) col = COL_MAP[t]; if (ROW_MAP[t]) row = ROW_MAP[t]; }
+          if (col && row) toSq = col + row;
+        }
+        if (!row) return { kind: 'MOVE', norm: txt, prefersCapture, candidates: [], hasAmbiguity: false, missingCapture: false, confidence };
+
+        const base = legal.filter(m => (toSq ? m.to === toSq : m.to[1] === row) && (!attacker || m.piece === attacker));
+        const caps = base.filter(m => Boolean(m.captured));
+        let candidates = prefersCapture ? caps : base;
+        const missingCapture = prefersCapture && caps.length === 0 && base.length > 0;
+
+        if (!attacker && !prefersCapture) candidates = candidates.filter(m => m.piece === 'p');
+        if (candidates.length > 1) {
+          const origem = tokens.find(t => /^[a-h]$/.test(t) && t !== col && candidates.some(m => m.from[0] === t));
+          if (origem) candidates = candidates.filter(m => m.from[0] === origem);
+        }
+        const hasAmbiguity = false;
+
+        return { kind: 'MOVE', norm: `${attacker ? attacker.toUpperCase() : ''}${prefersCapture ? 'x' : ''}${toSq || row}`, prefersCapture, candidates, hasAmbiguity, missingCapture, confidence };
+      }
+
+      function speak(texto, cb) {
+        const textoFala = String(texto || '').trim();
+        if (!document.getElementById('ttsToggle').checked || !textoFala || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+          if (cb) cb(); else maybeStartSTT();
+          return;
+        }
+        try {
+          stopSTT();
+          window.speechSynthesis.cancel();
+          isSpeaking = true;
+          const fala = new SpeechSynthesisUtterance(textoFala);
+          fala.lang = 'pt-BR'; fala.rate = 1; fala.pitch = 1;
+          fala.onend = () => { isSpeaking = false; if (cb) cb(); else maybeStartSTT(); };
+          fala.onerror = () => { isSpeaking = false; if (cb) cb(); else maybeStartSTT(); };
+          window.speechSynthesis.speak(fala);
+        } catch (_) { isSpeaking = false; if (cb) cb(); else maybeStartSTT(); }
+      }
+
+      function setupSTT() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { log('Web Speech API indisponível neste navegador.'); return null; }
+        const r = new SR(); r.lang = 'pt-BR'; r.continuous = false; r.interimResults = false;
+        r.onstart = () => setMicUI('listening', 'Ouvindo');
+        r.onresult = (e) => {
+          if (isSpeaking) return;
+          const result = e.results[e.results.length - 1][0];
+          const phrase = result.transcript.trim();
+          const confidence = Number.isFinite(result.confidence) && result.confidence > 0 ? result.confidence : 0;
+          log(`STT (TEXTO BRUTO): "${phrase}" | confiança: ${confidence ? confidence.toFixed(2) : 'não informada'}`);
+          anotar(`CAMADA 1 — RECONHECIMENTO DE VOZ | texto_bruto="${phrase}" | confiança=${confidence ? confidence.toFixed(2) : 'não informada'}`);
+          handleCommand(phrase, confidence || 0.92, true);
+        };
+        r.onend = () => { if (voiceActive && !isSpeaking) setTimeout(maybeStartSTT, 200); else if (!voiceActive) setMicUI('', 'Pausado'); };
+        r.onerror = (e) => {
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { voiceActive = false; setMicUI('', 'Microfone bloqueado'); elOneBtn.textContent = '🎙️ Iniciar escuta por voz'; elOneBtn.classList.remove('active'); }
+        };
+        return r;
+      }
+      function maybeStartSTT() { if (recognition && voiceActive && !isSpeaking) { try { recognition.start(); } catch (_) {} } }
+      function stopSTT() { if (recognition) { try { recognition.stop(); } catch (_) {} } }
+
+      function handleCommand(rawPhrase, confidence = 0.95, viaVoice = false) {
+        if (!game) return;
+        const fenAntes = game.fen();
+        const textoNormalizado = normalizePT(String(rawPhrase || '').replace(/\u200B/g, '').replace(/\bs ?([1-8])\b/gi, 'e$1').replace(/\b8([1-8])\b/g, 'e$1'));
+        if (terminalLocked || game.game_over()) {
+          if (viaVoice) anotar(`CAMADA 2 — CONTROLE DE JOGO | entrada="${rawPhrase}" | normalizado="${textoNormalizado}" | decisão=BLOQUEADO_FIM_DE_JOGO | FEN=${fenAntes}`);
+          if (comandoDeVoz(rawPhrase, viaVoice)) return;
+          setFeedback('Partida encerrada', 'Inicie uma nova partida para voltar a jogar.', 'warn'); return;
+        }
+        if (comandoDeVoz(rawPhrase, viaVoice)) {
+          if (viaVoice) anotar(`CAMADA 2 — COMANDO DE CONTROLE | entrada="${rawPhrase}" | normalizado="${textoNormalizado}" | decisão=TRATADO_FORA_DOS_LANCES | FEN=${fenAntes}`);
+          return;
+        }
+        if (tempoExcedido && !treinoPermitido()) { speak('Tempo excedido. Continue apenas para treino.'); return; }
+        pendingList = [];
+        const mode = document.getElementById('modeSelect').value;
+        const res = parseVoice(game, rawPhrase, mode, confidence);
+        const candidatos = res.candidates && res.candidates.length ? res.candidates.map(m => m.san).join(',') : 'nenhum';
+        if (viaVoice) anotar(`CAMADA 2 — INTERPRETAÇÃO SAFÁRI CHESS | entrada="${rawPhrase}" | normalizado="${textoNormalizado}" | comando="${res.norm || '—'}" | candidatos=${candidatos} | captura=${Boolean(res.prefersCapture)} | ambiguidade=${Boolean(res.hasAmbiguity)} | sem_captura=${Boolean(res.missingCapture)} | FEN=${fenAntes}`);
+        const registrarResultado = (tipo) => {
+          if (/SEM_CANDIDATOS|AMBIGUO|SEM_CAPTURA_LEGAL/.test(tipo) && viaVoice) {
+            const classe = /AMBIGUO/.test(tipo) ? 'IMPRECISO' : 'IMPOSSIVEL';
+            erros++; errosLista.push({ dito: rawPhrase, tipo: classe, confianca: confidence }); mostrarErros();
+          }
+          anotar(`RESULTADO DO INTERPRETADOR | "${rawPhrase}" | ${tipo} | normalizado="${textoNormalizado}" | candidatos=${candidatos} | FEN=${fenAntes}`);
+        };
+        document.getElementById('dbgNorm').textContent = res.norm || '—';
+        document.getElementById('dbgCap').textContent = String(Boolean(res.prefersCapture));
+        document.getElementById('dbgCand').textContent = res.candidates && res.candidates.length ? res.candidates.map(m => m.san).join(', ') : 'nenhum';
+
+        if (res.kind === 'CONFIRM' && pendingMove) {
+          const mv = game.move(pendingMove.san); pendingMove = null; elConfirmBox.classList.remove('show');
+          registrarResultado(mv ? 'CONFIRMADO ' + mv.san : 'CONFIRMACAO_SEM_LANCE');
+          if (mv) finishPlayerMove(mv, 'Confirmado'); return;
+        }
+        if (res.kind === 'CANCEL' && pendingMove) {
+          pendingMove = null; elConfirmBox.classList.remove('show');
+          registrarResultado('CANCELADO');
+          setFeedback('Cancelado', 'Lance descartado.', 'warn'); document.getElementById('dbgDecision').textContent = 'CANCELADO'; speak('Cancelado.'); return;
+        }
+        if (res.missingCapture) {
+          registrarResultado('SEM_CAPTURA_LEGAL');
+          setFeedback(`Bloqueado: "${rawPhrase}"`, 'Sem captura legal nesse destino.', 'err'); document.getElementById('dbgDecision').textContent = 'SEM_CAPTURA'; speak('Não há captura legal nesse destino.'); return;
+        }
+        if (!res.candidates || !res.candidates.length) {
+          registrarResultado('SEM_CANDIDATOS — verificar transcrição e interpretação');
+          setFeedback(`Bloqueado: "${rawPhrase}"`, res.isCastle ? 'Roque indisponível nesta posição.' : 'Lance ilegal ou não reconhecido.', 'err'); document.getElementById('dbgDecision').textContent = 'ILEGAL'; speak('Repita.'); return;
+        }
+        const primary = res.candidates[0];
+        if (res.candidates.length > 1) {
+          registrarResultado('AMBIGUO — aguardando escolha');
+          limparPendencias(); pendingList = res.candidates.slice(0, 4);
+          const lista = pendingList.map((m, i) => `Opção ${i + 1}: ${NOMES[m.piece]} de ${m.from} para ${m.to}${m.promotion ? ', vira ' + NOMES[m.promotion] : ''}`);
+          elConfirmSan.textContent = lista.join(' | '); elConfirmBox.classList.add('show');
+          setFeedback('Qual lance?', lista.join('<br>'), 'warn'); speak(lista.join('. ') + '. Diga o número.'); return;
+        }
+        const needsConfirm = mode === 'sempre' || (mode === 'seletivo' && (res.candidates.length > 1 || res.hasAmbiguity || confidence < 0.85)) || (mode === 'continuo' && res.candidates.length > 1);
+        if (needsConfirm) {
+          registrarResultado('AGUARDANDO_CONFIRMACAO ' + primary.san);
+          pendingMove = primary; elConfirmSan.textContent = res.candidates.map(m => m.san).join(' / '); elConfirmBox.classList.add('show');
+          document.getElementById('dbgDecision').textContent = 'CONFIRMAR'; setFeedback(`Confirmar: ${primary.san}`, `De "${rawPhrase}" — diga "confirmar" ou "cancelar".`, 'warn'); speak(`Confirmar ${falado(primary)}?`);
+        } else {
+          const mv = game.move(primary.san);
+          registrarResultado(mv ? 'EXECUTADO ' + mv.san : 'FALHA_AO_EXECUTAR ' + primary.san);
+          if (mv) finishPlayerMove(mv, 'Voz PT-BR');
+        }
+      }
+
+      function avisarFim() {
+        if (game.game_over()) { terminalLocked = true; clearTimeout(aiTimer); stopClock(); resultado(game.in_checkmate() ? (game.turn() !== myColor ? 'v' : 'd') : 'e'); }
+      }
+
+      function finishPlayerMove(mv, source) {
+        lastMove = { from: mv.from, to: mv.to };
+        applyIncrement();
+        renderBoard();
+        if (!relogioIniciado && !semRelogio && !tempoExcedido) startClock();
+        document.getElementById('dbgDecision').textContent = `EXEC (${mv.san})`; setFeedback(`Executado: ${mv.san}`, `Fonte: ${source}`, '');
+        log(`${source}: ${mv.san}`); avisarFim();
+        if (!game.game_over() && document.getElementById('aiToggle').checked && game.turn() !== myColor) scheduleAI();
+      }
+
+      const NIVEIS = { 1: [0, 1], 2: [2, 3], 3: [5, 5], 4: [9, 8], 5: [14, 11] };
+      const NOME_NIVEL = ['', 'Capivara', 'Pangaré', 'Raposa', 'Pantera', 'Leão'];
+      function med(n, tam = 56) {
+        const c = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+        const olhos = c(30, 35, 2.5, '#24180f') + c(50, 35, 2.5, '#24180f'), foc = '<path d="M35 47h10l-5 6z" fill="#24180f"/>';
+        const d = [
+          c(26,23,6,'#7a5232') + c(54,23,6,'#7a5232') + '<rect x="22" y="23" width="36" height="40" rx="14" fill="#a8774a"/>' + olhos + c(35,52,2.5,'#24180f') + c(45,52,2.5,'#24180f'),
+          '<path d="M25 14l8 12h-10zM55 14l-8 12h10z" fill="#6b4a33"/><rect x="27" y="22" width="26" height="44" rx="13" fill="#8d6444"/><rect x="36" y="18" width="8" height="24" rx="4" fill="#3d2a1c"/>' + c(33,40,2.5,'#fff') + c(47,40,2.5,'#fff') + c(35,58,2,'#24180f') + c(45,58,2,'#24180f'),
+          '<path d="M18 16l18 12-18 12zM62 16l-18 12 18 12z" fill="#c8601e"/><path d="M18 34q22-18 44 0L40 64z" fill="#e0782c"/><path d="M27 45l13 19 13-19-13 5z" fill="#fff3e0"/>' + olhos + c(40,62,3,'#24180f'),
+          c(24,25,8,'#3b3f4a') + c(56,25,8,'#3b3f4a') + c(40,42,22,'#3b3f4a') + c(31,38,4,'#e2c14b') + c(49,38,4,'#e2c14b') + foc,
+          c(40,40,31,'#b86b1d') + c(40,42,20,'#f0b54a') + olhos + foc][n - 1];
+        return `<svg width="${tam}" height="${tam}" viewBox="0 0 80 80" style="vertical-align:middle" role="img" aria-label="${NOME_NIVEL[n]}"><circle cx="40" cy="40" r="38" fill="#f6ead0" stroke="#b8860b" stroke-width="2.5"/>${d}</svg>`;
+      }
+      let erros = 0, registro = [], errosLista = [], esperando = false;
+      try { registro = JSON.parse(localStorage.getItem(location.pathname + 'registro')) || []; } catch (_) {}
+      function anotar(linha) { registro.push(`${new Date().toLocaleString('pt-BR')} | ${linha}`); registro = registro.slice(-600); try { localStorage.setItem(location.pathname + 'registro', JSON.stringify(registro)); } catch (_) {} }
+      const elMic = document.createElement('button');
+      elMic.className = 'barra'; elMic.style.right = '8px'; elMic.onclick = () => elOneBtn.click(); document.body.appendChild(elMic);
+      let micAntes = null;
+      setInterval(() => { if (micAntes === voiceActive) return; micAntes = voiceActive; elMic.classList.toggle('on', voiceActive); elMic.innerHTML = '<span class="luz"></span>🎙️'; elMic.setAttribute('aria-label', voiceActive ? 'Parar a voz' : 'Ligar a voz'); }, 250);
+      function mostrarErros() {
+        let el = document.getElementById('capivaradas');
+        if (!el) { el = document.createElement('div'); el.id = 'capivaradas'; el.className = 'barra'; el.style.left = '8px'; document.body.appendChild(el); }
+        el.innerHTML = med(1, 32) + `voz <b>${erros}</b>`;
+        el.onclick = () => { if (contado && !esperando) verErros(); };
+      }
+      function baixarRegistro() {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([registro.join('\n')], { type: 'text/plain' }));
+        a.download = 'registro-xadrez.txt'; document.body.appendChild(a); a.click(); a.remove();
+      }
+      let nivel = 1, motor = null, pedidos = [], reserva = null;
+      try { const n = localStorage.getItem(location.pathname + 'nivel'); if (NIVEIS[n]) nivel = n; } catch (_) {}
+      try {
+        const url = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
+        motor = new Worker(URL.createObjectURL(new Blob([`importScripts('${url}');`], { type: 'text/javascript' })));
+        motor.onerror = () => { motor = null; setFeedback('Stockfish não carregou', 'Jogando no modo simples.', 'warn'); };
+        motor.onmessage = (e) => {
+          const m = String(e.data).match(/^bestmove (\w\d)(\w\d)(\w)?/);
+          if (!m) return;
+          clearTimeout(reserva);
+          if (pedidos.shift() === game.fen()) jogarAdversario({ from: m[1], to: m[2], promotion: m[3] || 'q' });
+        };
+        motor.postMessage('uci');
+      } catch (_) { motor = null; }
+
+      function mostrarNivel() { const el = document.getElementById('botNome'); if (el) el.innerHTML = `${med(nivel, 32)} ${NOME_NIVEL[nivel]}`; }
+      function jogarAdversario(lance) {
+        if (terminalLocked || !game || game.game_over() || game.turn() === myColor) return;
+        const mv = game.move(lance);
+        if (mv) {
+          lastMove = { from: mv.from, to: mv.to };
+          applyIncrement();
+          renderBoard();
+          if (!relogioIniciado && !semRelogio && !tempoExcedido) startClock();
+          log(`BOT: ${mv.san}`); avisarFim();
+          if (!game.game_over() && document.getElementById('aiToggle').checked && game.turn() !== myColor) scheduleAI();
+        }
+      }
+      function lanceAleatorio() { const l = game.moves(); if (!l.length) return; jogarAdversario(l[Math.floor(Math.random() * l.length)]); }
+
+      function scheduleAI() {
+        clearTimeout(aiTimer); clearTimeout(reserva);
+        aiTimer = setTimeout(() => {
+          if (!game || game.game_over() || game.turn() === myColor) return;
+          if (!motor) return lanceAleatorio();
+          const [forca, prof] = NIVEIS[nivel];
+          pedidos.push(game.fen());
+          motor.postMessage('setoption name Skill Level value ' + forca);
+          motor.postMessage('position fen ' + game.fen());
+          motor.postMessage(`go depth ${prof} movetime 2000`);
+          reserva = setTimeout(() => { pedidos = []; setFeedback('Stockfish não respondeu', 'Lance simples usado.', 'warn'); lanceAleatorio(); }, 12000);
+        }, 400);
+      }
+      mostrarNivel();
+      setTimeout(() => { mostrarErros(); menu(); }, 0);
+
+      elOneBtn.addEventListener('click', () => {
+        voiceActive = !voiceActive;
+        if (voiceActive) {
+          if (!recognition) recognition = setupSTT();
+          elOneBtn.textContent = '⏹ Pausar escuta'; elOneBtn.classList.add('active');
+          maybeStartSTT();
+        } else {
+          stopSTT(); if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          elOneBtn.textContent = '🎙️ Iniciar escuta por voz'; elOneBtn.classList.remove('active'); setMicUI('', 'Pausado');
+        }
+      });
+
+      document.getElementById('abandonBtn').addEventListener('click', () => handleCommand('abandonar a partida'));
+
+      document.getElementById('permAudioBtn').addEventListener('click', (e) => {
+        permanentAudio = !permanentAudio; e.target.textContent = `Áudio perm.: ${permanentAudio ? 'ON' : 'OFF'}`;
+        if (voiceActive && permanentAudio) setMicUI('paused', 'Áudio perm. ON');
+      });
+
+      document.getElementById('modeSelect').addEventListener('change', (e) => {
+        const m = e.target.value;
+        const labels = { continuo: 'Blitz (5+3)', seletivo: 'Rápidas (10+5)', sempre: 'Clássicas (Confirmar sempre)', treino: 'Treinamento Livre (sem relógio)' };
+        elModePill.textContent = labels[m]; stopClock();
+        semRelogio = MODE_CLOCKS[m] === 0;
+        whiteSec = MODE_CLOCKS[m]; blackSec = MODE_CLOCKS[m];
+        relogioIniciado = false;
+        if (semRelogio) { tempoExcedido = false; tempoExcedidoLado = null; if (tempoExcedidoTimer) { clearInterval(tempoExcedidoTimer); tempoExcedidoTimer = null; } }
+        renderClocks(); atualizarTempoFlag();
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        clearTimeout(aiTimer); stopClock(); fecharTempo(); semRelogio = MODE_CLOCKS[document.getElementById('modeSelect').value] === 0;
+        tempoExcedido = false; tempoExcedidoLado = null; tempoExcedidoSeg = 0; relogioIniciado = false;
+        if (tempoExcedidoTimer) { clearInterval(tempoExcedidoTimer); tempoExcedidoTimer = null; }
+        erros = 0; errosLista = []; mostrarErros();
+        game.reset(); terminalLocked = false; pendingAbandon = false; contado = false; lastMove = null; selectedSq = null; pendingMove = null; pendingList = []; elConfirmBox.classList.remove('show');
+        const m = document.getElementById('modeSelect').value; whiteSec = MODE_CLOCKS[m]; blackSec = MODE_CLOCKS[m];
+        renderBoard(); atualizarTempoFlag();
+        setFeedback('Tabuleiro reiniciado', myColor === 'w' ? 'Você joga de brancas.' : 'Você joga de pretas.');
+        if (myColor === 'b' && document.getElementById('aiToggle').checked) scheduleAI();
+      });
+
+      document.getElementById('undoBtn').addEventListener('click', () => {
+        game.undo(); if (document.getElementById('aiToggle').checked && game.turn() !== myColor) game.undo();
+        lastMove = null; selectedSq = null; pendingMove = null; elConfirmBox.classList.remove('show'); renderBoard();
+        if (document.getElementById('aiToggle').checked && game.turn() !== myColor) scheduleAI();
+      });
+
+      document.getElementById('confirmYesBtn').addEventListener('click', () => handleCommand('confirmar'));
+      document.getElementById('confirmNoBtn').addEventListener('click', () => handleCommand('cancelar'));
+      document.getElementById('manualForm').addEventListener('submit', (e) => {
+        e.preventDefault(); const inp = document.getElementById('manualInput'); const v = inp.value.trim();
+        if (!v) return; inp.value = ''; handleCommand(v, 0.96);
+      });
+      document.querySelectorAll('.chip').forEach(btn => btn.addEventListener('click', () => handleCommand(btn.dataset.cmd, 0.96)));
+      document.getElementById('clearLogBtn').addEventListener('click', () => { elLog.textContent = ''; });
+
+      document.getElementById('runTestsBtn').addEventListener('click', () => {
+        if (!ChessCtor) { log('chess.js não carregou.', 'fail'); return; }
+        const cases = [
+          { name: 'pião para e4', fen: new ChessCtor().fen(), cmd: 'pião para e4', expect: 'e4' },
+          { name: 'é 2 para e4', fen: new ChessCtor().fen(), cmd: 'é 2 para e4', expect: 'e4' },
+          { name: 'rock pequeno', fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', cmd: 'rock pequeno', expect: 'O-O' },
+          { name: 'rei rock pequeno', fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', cmd: 'rei rock pequeno', expect: 'O-O' },
+          { name: 'ou ou', fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', cmd: 'ou ou', expect: 'O-O' },
+          { name: 'bispo toma bispo', fen: 'r1bqk2r/pppp1ppp/2n2n2/4p3/1bB1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 4 4', cmd: 'bispo toma bispo', expect: 'Bxb4' },
+          { name: 'torre versus d1 sem captura', fen: new ChessCtor().fen(), cmd: 'torre versus d1', expect: 'SEM_CAPTURA' }
+        ];
+        let okCount = 0;
+        cases.forEach(tc => {
+          const c = new ChessCtor(tc.fen);
+          const r = parseVoice(c, tc.cmd, 'continuo', 0.96);
+          const got = r.missingCapture ? 'SEM_CAPTURA' : (r.candidates && r.candidates[0] ? r.candidates[0].san : 'NONE');
+          const ok = got === tc.expect;
+          if (ok) okCount++;
+          log(`${ok ? 'PASS' : 'FAIL'} ${tc.name} -> ${got} (esperado: ${tc.expect})`, ok ? 'pass' : 'fail');
+        });
+        log(`Resumo: ${okCount}/${cases.length} aprovados.`);
+      });
+
+      renderBoard();
+      atualizarTempoFlag();
+      atualizarEstrelasUI();
+    })();
+  </script>
+<script src="../selo.js"></script>
+</body>
+</html>
