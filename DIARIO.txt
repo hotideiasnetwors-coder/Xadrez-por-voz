@@ -1,4 +1,25 @@
 DIÁRIO DAS IAs - mais recente no topo
+REI FALANTE - DIÁRIO
+
+Data: 2026-12-29
+IA: Claude
+Foco do turno: Consolidação do index.html com correções 1 a 7, testes automáticos 8 a 9 e MANIFEST.md 10.
+O que mudou:
+- Botões das telas respondem sempre por clique, inclusive após o fim da partida.
+- Abandonar por clique abre pop-up com Confirmar e Cancelar. Confirmação por voz continua; expira em 20 s.
+- Treino após o fim não gera estrelas.
+- Pontuação: vitória por tempo do computador 1★; tempo do jogador 0★; vitória 1★, empate 0,5★, derrota 0★.
+- Treinamento Livre com relógio imediato e incremento configurável.
+- Revisor disponível no fim normal, com ⏮ ◀ ▶ Play ⏹ Stop ▶ ⏭ e SAN.
+- CSS unificado; CSS morto removido.
+- Suíte de testes embutida, com resultado no registro.
+- MANIFEST.md criado.
+Origem: nenhuma parte copiada de outras pastas.
+O que falta:
+- Testar no celular (Safári, voz e pop-up de abandono).
+- Rodar o teste automático no celular e anotar o resultado.
+- Kimi: missões históricas (ainda não iniciadas).
+- Confirmar que o teste de escopo cobre as entregas de DeepSeek, ChatGPT e Gemini.
 
 Data: 27/12/2026
 IA: DeepSeek
