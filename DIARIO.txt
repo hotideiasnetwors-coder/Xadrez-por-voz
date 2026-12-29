@@ -1,20 +1,68 @@
+
+
 REI FALANTE - DIÁRIO
+
+Data: 2026-12-29
+IA: DeepSeek
+Foco do turno: Organização do diário, tarefas de voz e visual, e registro das entregas do dia.
+O que mudou:
+
+· Tarefa de correção de voz montada e enviada ao ChatGPT a partir de log real de partidas.
+· Padrões de erro de voz identificados: "versus/toma/a/de" como captura; números falados viram casa; "torre/peão/bispo" mal reconhecidos; fala fora do jogo entra como lance; "torre de X para Y" falha com ruído; "cavalete" → "cavalo".
+· Diagnóstico do ChatGPT registrado: ensinar o jogo a entender a intenção do jogador usando a posição do tabuleiro; silêncio nos lances; bipe na dúvida.
+· Tarefa de visual montada e enviada ao Gemini.
+· Entrega do Gemini registrada: logomarca SVG, medalhas clicáveis, correção de sobreposição/rolagem, diagnóstico oculto, bipes por Web Audio API, confirmação por voz restrita.
+· Entrega do Claude registrada: integração visual do Gemini ao index.html consolidado, conflitos resolvidos (Stockfish e nomes do Safári mantidos; suíte consolidada de 12 testes + escopo mantida; bipe do Gemini não conflita com o "bipe na dúvida").
+  O que falta:
+· Criador enviar o index.html ao ChatGPT para aplicar as correções de voz (limite diário; previsto para 30/12/2026).
+· Integrar a parte de voz do ChatGPT ao index.html consolidado (Claude) e conferir confirmação por voz e bipe na dúvida.
+· Testar no celular: medalhas, bipes, diagnóstico e rodar os testes.
+· Kimi: missões históricas (ainda não iniciadas).
+
+Data: 2026-12-29
+IA: Gemini
+Foco do turno: Revisar e melhorar o visual do jogo (tema escuro, peças SVG, cores, avisos visuais e feedback), sem poluição no tabuleiro.
+O que mudou:
+
+· Logomarca SVG com coroa e onda de voz no cabeçalho e na tela inicial do Safari, com medalhas dos níveis clicáveis para iniciar partidas diretamente.
+· Corrigida a sobreposição da tela inicial e do botão flutuante ao iniciar a partida usando .hidden (display: none !important) e removendo o espaçamento fixo superior de 60px no body.
+· Ocultados por padrão os painéis de diagnóstico, microfone e erros de voz atrás do botão "Mostrar diagnóstico".
+· Implementados bipes curtos por Web Audio API (destravados no primeiro toque/clique) para lance válido e inválido, mantendo a confirmação por voz restrita ao modo Clássicas ou ao toggle "Assistente de voz confirma".
+· Preservados o tema escuro, peças em SVG, <script src="../selo.js"></script> e o foco visual sem alterar relógio, pontuação, revisor, motores, lances nem voz.
+  O que falta:
+· Integração ao index.html consolidado (feita pelo Claude).
+· Conferir na integração os bipes e a confirmação por voz com a parte de voz do ChatGPT.
+
+Data: 2026-12-29
+IA: ChatGPT
+Foco do turno: Correção de erros de reconhecimento de voz a partir de log real de partidas.
+O que mudou:
+
+· Diagnóstico entregue: ensinar o jogo a entender a intenção do jogador usando a posição do tabuleiro como referência, evitando confundir fala fora do jogo com lance.
+· Alterações preparadas: ampliação da normalização fonética PT-BR; tratamento de variantes de nomes de peças e roques; reconhecimento de pronúncias alternativas de letras e casas; TTS opcional desligado por padrão; bipe para erros e ambiguidade; silêncio durante lances válidos; abandono por voz sujeito a confirmação; cancelamento do pedido de abandono por voz.
+· Preservados: interface e elementos visuais, relógio, pontuação e progressão, revisor e testes existentes, motor e regras de xadrez.
+· Validação: sintaxe JavaScript aprovada; testes funcionais em navegador pendentes; alteração não publicada (GitHub retornou erro 403).
+  O que falta:
+· Criador enviar o index.html ao ChatGPT para aplicar as modificações (limite diário; previsto para 30/12/2026).
+· Testes funcionais em navegador.
+· Entregar bloco do DIARIO.txt no formato do projeto.
 
 Data: 2026-12-29
 IA: Claude
 Foco do turno: Integração da entrega visual do Gemini ao index.html consolidado, sem quebrar telas, relógio, pontuação, revisor, testes, motores e voz.
 O que mudou:
-- Menu Safári com logomarca SVG (rei) e medalhas clicáveis (1 a 5) que iniciam o nível escolhido.
-- Diagnóstico oculto atrás do botão "Mostrar diagnóstico"; o botão "Rodar testes" continua visível.
-- Bipes pelo Web Audio: tom agradável em lance válido e tom grave em lance inválido. Áudio é liberado no primeiro toque.
-- Confirmação por voz só quando o modo é Clássicas ou quando o "Assistente de voz confirma" está ligado. Lances por chip ou digitados não pedem confirmação.
-- Telas com conteúdo centralizado e rolagem sem sobreposição.
-- Mantidos: Stockfish (motor do DeepSeek), escolha de cor, nomes dos níveis (Capivara, Pangaré, Raposa, Pantera, Leão), revisor, pontuação, testes automáticos e voz.
-Conflitos resolvidos:
-- Gemini usava bot simples e nomes de níveis diferentes: mantido o Stockfish e os nomes do Safári.
-- Gemini tinha suíte de testes própria: mantida a suíte consolidada (12 testes e check de escopo).
-- Bipe do Gemini (lance válido e inválido) não conflita com o "bipe na dúvida" do ChatGPT: a dúvida ainda não foi integrada, e fica reservada para o evento de escolha entre lances.
-O que falta:
-- Integrar a parte de voz do ChatGPT (arquivo chega amanhã) e conferir a confirmação por voz e o bipe na dúvida.
-- Testar no celular: medalhas, bipes, diagnóstico e rodar os testes.
-- Kimi: missões históricas (ainda não iniciadas).
+
+· Menu Safári com logomarca SVG (rei) e medalhas clicáveis (1 a 5) que iniciam o nível escolhido.
+· Diagnóstico oculto atrás do botão "Mostrar diagnóstico"; o botão "Rodar testes" continua visível.
+· Bipes pelo Web Audio: tom agradável em lance válido e tom grave em lance inválido. Áudio é liberado no primeiro toque.
+· Confirmação por voz só quando o modo é Clássicas ou quando o "Assistente de voz confirma" está ligado. Lances por chip ou digitados não pedem confirmação.
+· Telas com conteúdo centralizado e rolagem sem sobreposição.
+· Mantidos: Stockfish (motor do DeepSeek), escolha de cor, nomes dos níveis (Capivara, Pangaré, Raposa, Pantera, Leão), revisor, pontuação, testes automáticos e voz.
+  Conflitos resolvidos:
+· Gemini usava bot simples e nomes de níveis diferentes: mantido o Stockfish e os nomes do Safári.
+· Gemini tinha suíte de testes própria: mantida a suíte consolidada (12 testes e check de escopo).
+· Bipe do Gemini (lance válido e inválido) não conflita com o "bipe na dúvida" do ChatGPT: a dúvida ainda não foi integrada, e fica reservada para o evento de escolha entre lances.
+  O que falta:
+· Integrar a parte de voz do ChatGPT (arquivo chega amanhã) e conferir a confirmação por voz e o bipe na dúvida.
+· Testar no celular: medalhas, bipes, diagnóstico e rodar os testes.
+· Kimi: missões históricas (ainda não iniciadas).
