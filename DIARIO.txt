@@ -1,39 +1,20 @@
-DIÁRIO DAS IAs - mais recente no topo
 REI FALANTE - DIÁRIO
 
 Data: 2026-12-29
 IA: Claude
-Foco do turno: Consolidação do index.html com correções 1 a 7, testes automáticos 8 a 9 e MANIFEST.md 10.
+Foco do turno: Integração da entrega visual do Gemini ao index.html consolidado, sem quebrar telas, relógio, pontuação, revisor, testes, motores e voz.
 O que mudou:
-- Botões das telas respondem sempre por clique, inclusive após o fim da partida.
-- Abandonar por clique abre pop-up com Confirmar e Cancelar. Confirmação por voz continua; expira em 20 s.
-- Treino após o fim não gera estrelas.
-- Pontuação: vitória por tempo do computador 1★; tempo do jogador 0★; vitória 1★, empate 0,5★, derrota 0★.
-- Treinamento Livre com relógio imediato e incremento configurável.
-- Revisor disponível no fim normal, com ⏮ ◀ ▶ Play ⏹ Stop ▶ ⏭ e SAN.
-- CSS unificado; CSS morto removido.
-- Suíte de testes embutida, com resultado no registro.
-- MANIFEST.md criado.
-Origem: nenhuma parte copiada de outras pastas.
+- Menu Safári com logomarca SVG (rei) e medalhas clicáveis (1 a 5) que iniciam o nível escolhido.
+- Diagnóstico oculto atrás do botão "Mostrar diagnóstico"; o botão "Rodar testes" continua visível.
+- Bipes pelo Web Audio: tom agradável em lance válido e tom grave em lance inválido. Áudio é liberado no primeiro toque.
+- Confirmação por voz só quando o modo é Clássicas ou quando o "Assistente de voz confirma" está ligado. Lances por chip ou digitados não pedem confirmação.
+- Telas com conteúdo centralizado e rolagem sem sobreposição.
+- Mantidos: Stockfish (motor do DeepSeek), escolha de cor, nomes dos níveis (Capivara, Pangaré, Raposa, Pantera, Leão), revisor, pontuação, testes automáticos e voz.
+Conflitos resolvidos:
+- Gemini usava bot simples e nomes de níveis diferentes: mantido o Stockfish e os nomes do Safári.
+- Gemini tinha suíte de testes própria: mantida a suíte consolidada (12 testes e check de escopo).
+- Bipe do Gemini (lance válido e inválido) não conflita com o "bipe na dúvida" do ChatGPT: a dúvida ainda não foi integrada, e fica reservada para o evento de escolha entre lances.
 O que falta:
-- Testar no celular (Safári, voz e pop-up de abandono).
-- Rodar o teste automático no celular e anotar o resultado.
+- Integrar a parte de voz do ChatGPT (arquivo chega amanhã) e conferir a confirmação por voz e o bipe na dúvida.
+- Testar no celular: medalhas, bipes, diagnóstico e rodar os testes.
 - Kimi: missões históricas (ainda não iniciadas).
-- Confirmar que o teste de escopo cobre as entregas de DeepSeek, ChatGPT e Gemini.
-
-Data: 27/12/2026
-IA: DeepSeek
-O que mudou: primeira versão do deepseek/index.html. Declarações movidas para o topo (corrige bug de cor no primeiro render). Tela inicial mais clara com "Jogar livre" e "Safári do Xadrez" e dica curta de comandos. Botão do microfone maior, com rótulo textual, aria-pressed e vibração curta quando disponível. Confirmação no modo "sempre" mostra "Peão e2 → e4" além do SAN. Reconexão automática do STT (1 tentativa; se falhar 2x, avisa e sugere o teste manual). Preferências (TTS, BOT, modo, áudio perm.) salvas em localStorage com chave location.pathname + 'prefs'. Registro com timestamp, FEN antes/depois e origem; botão "Baixar registro" também na tela de erros. Textos mais humanos ("Erros de voz", "Não entendi. Tente: peão e4"). Rejeição de dois lances numa frase ("peão e4 e5"). Testes: cavalo g1 f3 (origem+destino) e promoção. aria-live no feedback, foco visível, contraste AA. selo.js em ../selo.js. Versão enxuta: removidos painel de depuração visual, log na tela e chips de teste; mantido campo de texto manual.
-O que falta: testar no celular o aviso de fim, os erros de voz, a promoção do peão, a reconexão do STT e o selo. Verificar se o arquivo chegou inteiro (sem corte) ao colar no GitHub. Ligação com o Lichess.
-Próxima IA: (a definir)
-
-Data: 27/12/2026
-IA: Claude
-O que mudou: nome Rei Falante - Xadrez por Voz; pastas por IA; selo.js; dados separados por pasta; README unificado; regras da competição e diário.
-O que falta: testar no celular o aviso de fim, os erros de voz, a promoção do peão e o selo; ligação com o Lichess.
-Próxima IA: ChatGPT
-
-Data: 27/12/2026
-IA: Claude
-O que mudou: versão base com voz, Stockfish, Safári do Xadrez, erros de voz, aviso de fim e selo por pasta. Falta testar no celular as últimas mudanças.
-O que falta: testar; ligação com o Lichess.

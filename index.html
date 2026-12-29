@@ -158,6 +158,16 @@
     }
     .nivel.atual { border-color: #e8c56a; }
     .nivel span { margin-left: auto; color: #e8c56a; }
+    .hidden { display: none !important; }
+    .tela-inner { max-width: 540px; margin: 0 auto; }
+    .hero-logo { display: inline-flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 22px; border-radius: 20px; background: linear-gradient(180deg, #25211b, #191714); border: 1px solid #8a6d2f; margin-bottom: 10px; }
+    .hero-tag { display: inline-flex; align-items: center; gap: 7px; font-size: 0.76rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #e8c56a; background: rgba(232,197,106,0.1); border: 1px solid rgba(232,197,106,0.28); padding: 4px 11px; border-radius: 999px; }
+    .hero-medals { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 12px 0 6px; }
+    .hero-medal-btn { background: #221f1c; border: 1px solid #3d3a36; border-radius: 14px; padding: 6px 8px; cursor: pointer; width: auto; margin: 0; }
+    .hero-medal-btn:hover { border-color: #e8c56a; }
+    .debug-panel { display: none; }
+    .debug-panel.open { display: block; }
+    .brand-badge svg { width: 28px; height: 28px; }
   </style>
 </head>
 <body>
@@ -263,6 +273,9 @@
             <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;cursor:pointer;">
               <input id="aiToggle" type="checkbox" checked /> BOT Local
             </label>
+            <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input id="voiceConfirmToggle" type="checkbox" /> Assistente de voz confirma
+            </label>
           </div>
         </div>
 
@@ -290,10 +303,12 @@
           <div class="row" style="justify-content:space-between;">
             <strong style="font-size:0.82rem;color:var(--muted);">DEPURAÇÃO &amp; TESTES</strong>
             <div class="row" style="gap:6px;">
-              <button id="runAllTests" class="btn warn" style="padding:5px 9px;font-size:0.76rem;">▶ Rodar todos os testes</button>
+              <button id="toggleDebugBtn" class="btn" style="padding:5px 9px;font-size:0.76rem;" type="button">Mostrar diagnóstico</button>
+            <button id="runAllTests" class="btn warn" style="padding:5px 9px;font-size:0.76rem;">▶ Rodar todos os testes</button>
               <button id="clearLogBtn" class="btn" style="padding:5px 9px;font-size:0.76rem;">Limpar</button>
             </div>
           </div>
+          <div id="debugPanel" class="debug-panel">
           <div class="dbg-grid">
             <div class="dbg-cell"><div style="color:var(--muted);font-size:0.7rem;">NORMALIZADO</div><div id="dbgNorm" class="dbg-val">—</div></div>
             <div class="dbg-cell"><div style="color:var(--muted);font-size:0.7rem;">PREFERS CAPTURE</div><div id="dbgCap" class="dbg-val">false</div></div>
@@ -302,6 +317,7 @@
           </div>
           <div id="testesBox" class="log">Nenhum teste rodado ainda.</div>
           <div id="logBox" class="log">Pronto para validar comandos PT-BR com chess.js.</div>
+          </div>
         </div>
       </section>
     </main>
@@ -368,6 +384,40 @@
       const elRevisor = document.getElementById('revisor');
       const elRevisorSan = document.getElementById('revisorSan');
       const modeSel = () => document.getElementById('modeSelect');
+      let audioCtx = null, audioUnlocked = false;
+      function unlockAudio() {
+        try {
+          if (!audioCtx) { const Ctx = window.AudioContext || window.webkitAudioContext; if (Ctx) audioCtx = new Ctx(); }
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+          audioUnlocked = true;
+        } catch (_) {}
+      }
+      function playBeep(type) {
+        if (!audioCtx) unlockAudio();
+        if (!audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          if (type === 'ok') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(660, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+            osc.connect(gain).connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.12);
+          } else {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.linearRampToValueAtTime(160, now + 0.18);
+            gain.gain.setValueAtTime(0.13, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.connect(gain).connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.21);
+          }
+        } catch (_) {}
+      }
 
       function log(msg, cls = '') {
         const line = document.createElement('div');
@@ -542,25 +592,26 @@
         tela = document.createElement('div');
         tela.setAttribute('role', 'dialog');
         tela.className = 'tela';
-        tela.innerHTML = html;
+        tela.innerHTML = '<div class="tela-inner">' + html + '</div>';
         botoes.forEach(([texto, cmd]) => {
           const b = document.createElement('button');
           b.textContent = texto;
           b.onclick = () => acaoTela(cmd);
-          tela.appendChild(b);
+          tela.querySelector('.tela-inner').appendChild(b);
         });
         if (!voiceActive) {
           const b = document.createElement('button');
           b.textContent = '🎙️ Ligar a voz';
           b.onclick = () => { elOneBtn.click(); b.remove(); };
-          tela.appendChild(b);
+          tela.querySelector('.tela-inner').appendChild(b);
         }
         document.body.appendChild(tela);
       }
       function menu() {
         camp = null; mostrarNivel();
-        mostrar('inicio', `<h2>Xadrez por Voz</h2><p>${[1, 2, 3, 4, 5].map(n => med(n, 56)).join(' ')}</p>`,
+        mostrar('inicio', `<div class="hero-logo"><span class="hero-tag">♔ Safári de Xadrez</span>${pieceSVG('w', 'k')}</div><h2>Xadrez por Voz</h2><div class="hero-medals">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="hero-medal-btn" data-n="${n}">${med(n, 44)}</button>`).join('')}</div>`,
           [['🏆 Safári do Xadrez', 'campeonato'], ['♟ Jogar livre', 'jogar livre']]);
+        document.querySelectorAll('.tela .hero-medal-btn').forEach(b => { b.onclick = () => acaoTela('nivel:' + b.dataset.n); });
       }
       function escolherNivel() {
         const salvo = lerCamp();
@@ -943,11 +994,11 @@
           setFeedback('Cancelado', 'Lance descartado.', 'warn'); document.getElementById('dbgDecision').textContent = 'CANCELADO'; speak('Cancelado.'); return;
         }
         if (res.missingCapture) {
-          registrarResultado('SEM_CAPTURA_LEGAL');
+          registrarResultado('SEM_CAPTURA_LEGAL'); playBeep('err');
           setFeedback(`Bloqueado: "${rawPhrase}"`, 'Sem captura legal nesse destino.', 'err'); document.getElementById('dbgDecision').textContent = 'SEM_CAPTURA'; speak('Não há captura legal nesse destino.'); return;
         }
         if (!res.candidates || !res.candidates.length) {
-          registrarResultado('SEM_CANDIDATOS — verificar transcrição e interpretação');
+          registrarResultado('SEM_CANDIDATOS — verificar transcrição e interpretação'); playBeep('err');
           setFeedback(`Bloqueado: "${rawPhrase}"`, res.isCastle ? 'Roque indisponível nesta posição.' : 'Lance ilegal ou não reconhecido.', 'err'); document.getElementById('dbgDecision').textContent = 'ILEGAL'; speak('Repita.'); return;
         }
         const primary = res.candidates[0];
@@ -958,7 +1009,7 @@
           elConfirmSan.textContent = lista.join(' | '); elConfirmBox.classList.add('show');
           setFeedback('Qual lance?', lista.join('<br>'), 'warn'); speak(lista.join('. ') + '. Diga o número.'); return;
         }
-        const needsConfirm = mode === 'sempre' || (mode === 'seletivo' && (res.hasAmbiguity || confidence < 0.85)) || (mode === 'continuo' && res.candidates.length > 1);
+        const needsConfirm = viaVoice && (mode === 'sempre' || document.getElementById('voiceConfirmToggle').checked);
         if (needsConfirm) {
           registrarResultado('AGUARDANDO_CONFIRMACAO ' + primary.san);
           pendingMove = primary; elConfirmSan.textContent = res.candidates.map(m => m.san).join(' / '); elConfirmBox.classList.add('show');
@@ -975,6 +1026,7 @@
       }
 
       function finishPlayerMove(mv, source) {
+        playBeep('ok');
         lastMove = { from: mv.from, to: mv.to };
         applyIncrement();
         renderBoard();
@@ -1065,7 +1117,13 @@
         }, 400);
       }
 
+      document.addEventListener('pointerdown', unlockAudio, { once: true });
+      document.getElementById('toggleDebugBtn').addEventListener('click', (e) => {
+        const open = document.getElementById('debugPanel').classList.toggle('open');
+        e.currentTarget.textContent = open ? 'Ocultar diagnóstico' : 'Mostrar diagnóstico';
+      });
       elOneBtn.addEventListener('click', () => {
+        unlockAudio();
         voiceActive = !voiceActive;
         if (voiceActive) {
           if (!recognition) recognition = setupSTT();
@@ -1296,6 +1354,13 @@
         btn.disabled = false;
       });
 
+      (function montarLogo() {
+        const h = document.getElementById('botNome');
+        if (h && !document.getElementById('headerLogo')) {
+          const s = document.createElement('span'); s.id = 'headerLogo'; s.className = 'brand-badge'; s.setAttribute('aria-hidden', 'true');
+          s.innerHTML = pieceSVG('w', 'k'); h.parentNode.insertBefore(s, h);
+        }
+      })();
       mostrarNivel();
       renderBoard();
       atualizarTempoFlag();
