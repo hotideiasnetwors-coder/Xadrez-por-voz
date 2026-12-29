@@ -195,6 +195,7 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
             </select>
             <button id="permAudioBtn" class="btn">Áudio perm.: OFF</button>
             <button id="resetBtn" class="btn">Reiniciar</button>
+            <button id="abandonBtn" class="btn warn" type="button">Abandonar partida</button>
           </div>
 
           <div id="feedbackBox" class="feedback" style="margin-top:8px;">
@@ -238,6 +239,7 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
             <button type="button" class="chip" data-cmd="cavalo versus e4">cavalo versus e4</button>
             <button type="button" class="chip" data-cmd="bispo toma bispo">bispo toma bispo</button>
             <button type="button" class="chip" data-cmd="bê versus e4">bê versus e4</button>
+            <button type="button" class="chip" data-cmd="abandonar">abandonar (teste)</button>
           </div>
         </div>
 
@@ -286,9 +288,11 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
       const game = ChessCtor ? new ChessCtor() : null;
 
       let voiceActive = false, permanentAudio = false, isSpeaking = false;
+      let terminalLocked = false, pendingAbandon = false;
       let gateTimer = null, aiTimer = null, selectedSq = null, lastMove = null, pendingMove = null, recognition = null;
 
       const MODE_CLOCKS = { continuo: 300, seletivo: 600, sempre: 900 };
+      const MODE_INCREMENTS = { continuo: 3, seletivo: 5, sempre: 0 };
       let whiteSec = MODE_CLOCKS.seletivo, blackSec = MODE_CLOCKS.seletivo, clockInterval = null;
 
       const elBoard = document.getElementById('board');
@@ -319,6 +323,14 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         const wTurn = game && game.turn() === myColor;
         document.getElementById('clockWhite').classList.toggle('active', wTurn);
         document.getElementById('clockBlack').classList.toggle('active', !wTurn);
+      }
+      function applyIncrement() {
+        if (semRelogio || !game) return;
+        const increment = MODE_INCREMENTS[document.getElementById("modeSelect").value] || 0;
+        if (!increment) return;
+        const mover = game.turn() === "w" ? "b" : "w";
+        if (mover === "w") whiteSec += increment; else blackSec += increment;
+        renderClocks();
       }
       function startClock() {
         if (clockInterval || semRelogio || timeUp || !game || game.game_over()) return;
@@ -365,7 +377,7 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
       }
 
       function onSquareClick(sq) {
-        if (!game || game.game_over()) return;
+        if (!game || terminalLocked || game.game_over()) return;
         if (document.getElementById('aiToggle').checked && game.turn() !== myColor) return;
         const piece = game.get(sq);
         if (!selectedSq) { if (piece && piece.color === game.turn()) { selectedSq = sq; renderBoard(); } return; }
@@ -376,18 +388,24 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         else { selectedSq = (piece && piece.color === game.turn()) ? sq : null; renderBoard(); }
       }
 
-      const PIECE_MAP = { cavalo: 'n', bispo: 'b', torre: 'r', dama: 'q', rainha: 'q', rei: 'k', peao: 'p', piao: 'p', 'peão': 'p', 'pião': 'p' };
-      const CAPTURE_OPS = new Set(['toma', 'tomou', 'come', 'comeu', 'captura', 'capturou', 'pega', 'xis', 'x', 'versus', 'versos', 'contra', 'vs', 'comi', 'com', 'mata']);
+      const PIECE_MAP = { cavalo: 'n', cavalho: 'n', cav: 'n', horse: 'n', bispo: 'b', bispu: 'b', torre: 'r', tore: 'r', tori: 'r', torri: 'r', dama: 'q', rainha: 'q', rei: 'k', peao: 'p', piao: 'p', pe: 'p', peaozinho: 'p' };
+      const CAPTURE_OPS = new Set(['toma', 'tomou', 'tomar', 'come', 'comeu', 'captura', 'capturou', 'capturar', 'pega', 'pegou', 'xis', 'x', 'versus', 'versos', 'contra', 'vs', 'comi', 'com', 'mata', 'matou']);
       const AMBIG_COLS = new Set(['b', 'c', 'd', 'e', 'g']);
-      const COL_MAP = { a: 'a', ah: 'a', b: 'b', be: 'b', 'bê': 'b', bi: 'b', c: 'c', ce: 'c', 'cê': 'c', se: 'c', si: 'c', d: 'd', de: 'd', 'dê': 'd', di: 'd', e: 'e', 'é': 'e', 'ê': 'e', eh: 'e', he: 'e', f: 'f', efe: 'f', 'éfe': 'f', g: 'g', ge: 'g', 'gê': 'g', ji: 'g', h: 'h', aga: 'h', 'agá': 'h', haga: 'h' };
+      const COL_MAP = { a: 'a', ah: 'a', ar: 'a', aco: 'a', b: 'b', be: 'b', 'bê': 'b', bi: 'b', c: 'c', ce: 'c', 'cê': 'c', se: 'c', si: 'c', d: 'd', de: 'd', 'dê': 'd', di: 'd', e: 'e', 'é': 'e', 'ê': 'e', eh: 'e', he: 'e', f: 'f', efe: 'f', 'éfe': 'f', g: 'g', ge: 'g', 'gê': 'g', ji: 'g', h: 'h', aga: 'h', 'agá': 'h', haga: 'h' };
       const ROW_MAP = { '1': '1', um: '1', uma: '1', '2': '2', dois: '2', duas: '2', '3': '3', tres: '3', 'três': '3', '4': '4', quatro: '4', '5': '5', cinco: '5', '6': '6', seis: '6', meia: '6', '7': '7', sete: '7', '8': '8', oito: '8' };
 
       function normalizePT(raw) {
-        return raw.toLowerCase()
+        return String(raw || '').toLowerCase()
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
           .replace(/[.,!?;:\-–—/]+/g, ' ')
-          .replace(/([éê])(?=\s*[1-8]\b)/g, 'e')
-          .replace(/\b(é|ê|eh|he)\b/g, 'e')
-          .replace(/\b(piao|pião|peao|peão)\b/g, 'peão')
+          .replace(/\b(rock|rok|roc|roque)\b/g, 'roque')
+          .replace(/\b(cavalho|cavalo|cavalos|cav)\b/g, 'cavalo')
+          .replace(/\b(tori|torri|tore|torres)\b/g, 'torre')
+          .replace(/\b(ar|aco)\b/g, 'a')
+          .replace(/\b(piao|pioes|peao|peoes|pe)\b/g, 'peao')
+          .replace(/\b(versus|versos|versus|vs)\b/g, 'toma')
+          .replace(/\b(comeu|come|capturou|captura|pegou|pega|matou|mata)\b/g, 'toma')
+          .replace(/\b(e|eh|he)\s*([1-8])\b/g, 'e$2')
           .replace(/\s+/g, ' ').trim();
       }
 
@@ -451,7 +469,7 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
       let ultimoResultado = null;
       const limpo = (x) => String(x).replace(/[<>&]/g, '');
       function verErros() {
-        const itens = errosLista.map(e => `<div class="nivel" style="display:block;font-family:Outfit,sans-serif">❌ Você disse: <b>${limpo(e.dito)}</b><br>${e.certo ? `✅ Depois funcionou: <b style="color:#4ade80">${limpo(e.certo)}</b>` : e.tipo === 'IMPRECISO' ? 'Havia duas opções: diga de onde para onde.' : 'Diga a peça e a casa.'}</div>`).join('');
+        const itens = errosLista.map(e => `<div class="nivel" style="display:block;font-family:Outfit,sans-serif">❌ Transcrição recebida: <b>${limpo(e.dito)}</b><br>Diagnóstico: ${e.tipo === 'IMPRECISO' ? 'O comando ficou ambíguo; informe a origem e o destino.' : 'O texto reconhecido não gerou um lance legal nesta posição.'}<br>Confiança do microfone: ${Number(e.confianca || 0).toFixed(2)}</div>`).join('');
         mostrar('erros', `<h2>Erros de voz</h2>${itens || '<p>Nenhum erro. Parabéns!</p>'}<p>Diga voltar.</p>`, [['Voltar', 'voltar']]);
       }
       function telaResultado() {
@@ -459,10 +477,10 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         mostrar('resultado', `<h2>${titulo}</h2>${camp ? escada() : ''}<p>Diga continuar, ver erros ou menu.</p>`, [['▶ Continuar', 'continuar'], [`Ver erros de voz (${erros})`, 'ver erros'], ['Menu', 'menu'], ['⬇ Baixar registro', 'baixar registro']]);
       }
 
-      function resultado(res) {
-        if (contado) return; contado = true;
+      function resultado(res, motivoEspecial = '') {
+        if (contado) return; contado = true; terminalLocked = true; pendingAbandon = false; clearTimeout(aiTimer); clearInterval(clockInterval); clockInterval = null;
         const motivo = game.in_threefold_repetition() ? 'por repetição' : game.in_stalemate() ? 'por afogamento' : game.insufficient_material() ? 'por falta de peças' : game.in_draw() ? 'pela regra dos 50 lances' : '';
-        let titulo = res === 'v' ? '🎉 Você venceu!' : res === 'd' ? 'O computador venceu' : `Empate ${motivo}`;
+        let titulo = motivoEspecial === 'abandono' ? 'Partida encerrada por abandono' : res === 'v' ? '🎉 Você venceu!' : res === 'd' ? 'O computador venceu' : `Empate ${motivo}`;
         anotar(`FIM | ${titulo.replace(/<[^>]*>/g, " ")} | capivaradas: ${erros} | ${game.pgn()}`);
         if (camp) {
           if (res === 'v' && ++camp.v >= 2) {
@@ -497,8 +515,16 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         return true;
       }
 
-      function comandoDeVoz(raw) {
-        const t = raw.toLowerCase().replace(/[.,!?]/g, '').trim();
+      function comandoDeVoz(raw, viaVoice = false) {
+        const t = normalizePT(raw);
+        if (pendingAbandon && !viaVoice) { setFeedback('Confirmação por voz obrigatória', 'Fale “confirmar” ou “cancelar” no microfone.', 'warn'); return true; }
+        if (pendingAbandon) {
+          if (/^sim$/.test(t)) { pendingAbandon = false; terminalLocked = true; limparPendencias(); clearTimeout(aiTimer); clearInterval(clockInterval); clockInterval = null; resultado('d', 'abandono'); return true; }
+          if (/^nao$/.test(t)) { pendingAbandon = false; setFeedback('Abandono cancelado', 'A partida continua exatamente de onde estava.'); speak('Abandono cancelado. A partida continua.'); return true; }
+          speak('Diga sim para confirmar o abandono ou não para continuar a partida.'); return true;
+        }
+        if (/^(abandonar( a partida)?|abandono|desisto|desistir)$/.test(t) && !terminalLocked && !game.game_over()) { pendingAbandon = true; setFeedback('Confirmar abandono?', 'Diga “sim” para declarar derrota por abandono ou “não” para continuar. A confirmação precisa ser por voz.', 'warn'); speak('Você deseja abandonar a partida? Diga sim ou não.'); return true; }
+        if (terminalLocked || game.game_over()) { if (wantReset && /^(confirmar|sim)$/.test(t)) { wantReset = false; document.getElementById('resetBtn').click(); speak('Nova partida.'); return true; } if (wantReset && /^(cancelar|nao)$/.test(t)) { wantReset = false; speak('Cancelado.'); return true; } if (/^(nova partida|reiniciar)$/.test(t)) { wantReset = true; setFeedback('Nova partida?', 'Diga confirmar ou cancelar.', 'warn'); speak('Começar nova partida? Diga confirmar ou cancelar.'); return true; } if (t === 'menu') { menu(); return true; } return true; }
         if (/^baixar (o )?registro$/.test(t)) { baixarRegistro(); return true; }
         if (esperando) return true;
         if (tela || t === 'menu') return comandoDeMenu(t);
@@ -539,6 +565,7 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
       }
 
       function parseVoice(chessInst, rawPhrase, mode = 'seletivo', confidence = 0.94) {
+        if (terminalLocked || chessInst.game_over()) return { kind: 'LOCKED', norm: 'FIM_DE_JOGO', prefersCapture: false, candidates: [] };
         const txt = normalizePT(rawPhrase.replace(/\u200B/g, '').replace(/\bs ?([1-8])\b/gi, 'e$1').replace(/\b8([1-8])\b/g, 'e$1'));
         const tokens = txt.split(' ');
         const legal = chessInst.moves({ verbose: true });
@@ -609,18 +636,22 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         return { kind: 'MOVE', norm: `${attacker ? attacker.toUpperCase() : ''}${prefersCapture ? 'x' : ''}${toSq || row}`, prefersCapture, candidates, hasAmbiguity, missingCapture, confidence };
       }
 
-      let audioCtx = null;
-      function speak(_texto, cb) {
-        if (document.getElementById('ttsToggle').checked) {
-          try {
-            audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-            audioCtx.resume();
-            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-            o.frequency.value = 330; g.gain.value = 0.25; o.connect(g); g.connect(audioCtx.destination);
-            o.start(); o.stop(audioCtx.currentTime + 0.25);
-          } catch (_) {}
+      function speak(texto, cb) {
+        const textoFala = String(texto || '').trim();
+        if (!document.getElementById('ttsToggle').checked || !textoFala || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+          if (cb) cb(); else maybeStartSTT();
+          return;
         }
-        if (cb) cb(); else maybeStartSTT();
+        try {
+          stopSTT();
+          window.speechSynthesis.cancel();
+          isSpeaking = true;
+          const fala = new SpeechSynthesisUtterance(textoFala);
+          fala.lang = 'pt-BR'; fala.rate = 1; fala.pitch = 1;
+          fala.onend = () => { isSpeaking = false; if (cb) cb(); else maybeStartSTT(); };
+          fala.onerror = () => { isSpeaking = false; if (cb) cb(); else maybeStartSTT(); };
+          window.speechSynthesis.speak(fala);
+        } catch (_) { isSpeaking = false; if (cb) cb(); else maybeStartSTT(); }
       }
 
       function setupSTT() {
@@ -628,7 +659,15 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         if (!SR) { log('Web Speech API indisponível neste navegador.'); return null; }
         const r = new SR(); r.lang = 'pt-BR'; r.continuous = false; r.interimResults = false;
         r.onstart = () => setMicUI('listening', 'Ouvindo');
-        r.onresult = (e) => { if (isSpeaking) return; const phrase = e.results[e.results.length - 1][0].transcript.trim(); log(`STT: "${phrase}"`); handleCommand(phrase, 0.92); };
+        r.onresult = (e) => {
+          if (isSpeaking) return;
+          const result = e.results[e.results.length - 1][0];
+          const phrase = result.transcript.trim();
+          const confidence = Number.isFinite(result.confidence) && result.confidence > 0 ? result.confidence : 0;
+          log(`STT (TEXTO BRUTO): "${phrase}" | confiança: ${confidence ? confidence.toFixed(2) : 'não informada'}`);
+          anotar(`CAMADA 1 — RECONHECIMENTO DE VOZ | texto_bruto="${phrase}" | confiança=${confidence ? confidence.toFixed(2) : 'não informada'}`);
+          handleCommand(phrase, confidence || 0.92, true);
+        };
         r.onend = () => { if (voiceActive && !isSpeaking) setTimeout(maybeStartSTT, 200); else if (!voiceActive) setMicUI('', 'Pausado'); };
         r.onerror = (e) => {
           if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { voiceActive = false; setMicUI('', 'Microfone bloqueado'); elOneBtn.textContent = '🎙️ Iniciar escuta por voz'; elOneBtn.classList.remove('active'); }
@@ -638,41 +677,56 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
       function maybeStartSTT() { if (recognition && voiceActive && !isSpeaking) { try { recognition.start(); } catch (_) {} } }
       function stopSTT() { if (recognition) { try { recognition.stop(); } catch (_) {} } }
 
-      function handleCommand(rawPhrase, confidence = 0.95) {
+      function handleCommand(rawPhrase, confidence = 0.95, viaVoice = false) {
         if (!game) return;
-        if (comandoDeVoz(rawPhrase)) return;
-        const antes = game.history().length, fen = game.fen();
-        setTimeout(() => {
-          const feito = game.history().length > antes;
-          const resp = /^(confirmar|sim|cancelar|não)\b/i.test(rawPhrase) || pendingMove;
-          const tipo = feito ? 'OK ' + game.history()[antes] : pendingList.length ? 'IMPRECISO' : resp ? 'CONFIRMAÇÃO' : 'IMPOSSÍVEL';
-          if (tipo === 'IMPRECISO' || tipo === 'IMPOSSÍVEL') { erros++; errosLista.push({ dito: rawPhrase, tipo, certo: null }); mostrarErros(); }
-          if (feito) errosLista.filter(e => !e.certo).forEach(e => e.certo = rawPhrase);
-          anotar(`"${rawPhrase}" | ${tipo} | ${fen}`);
-        }, 0);
+        const fenAntes = game.fen();
+        const textoNormalizado = normalizePT(String(rawPhrase || '').replace(/\u200B/g, '').replace(/\bs ?([1-8])\b/gi, 'e$1').replace(/\b8([1-8])\b/g, 'e$1'));
+        if (terminalLocked || game.game_over()) {
+          if (viaVoice) anotar(`CAMADA 2 — CONTROLE DE JOGO | entrada="${rawPhrase}" | normalizado="${textoNormalizado}" | decisão=BLOQUEADO_FIM_DE_JOGO | FEN=${fenAntes}`);
+          if (comandoDeVoz(rawPhrase, viaVoice)) return;
+          setFeedback('Partida encerrada', 'Inicie uma nova partida para voltar a jogar.', 'warn'); return;
+        }
+        if (comandoDeVoz(rawPhrase, viaVoice)) {
+          if (viaVoice) anotar(`CAMADA 2 — COMANDO DE CONTROLE | entrada="${rawPhrase}" | normalizado="${textoNormalizado}" | decisão=TRATADO_FORA_DOS_LANCES | FEN=${fenAntes}`);
+          return;
+        }
         pendingList = [];
         const mode = document.getElementById('modeSelect').value;
         const res = parseVoice(game, rawPhrase, mode, confidence);
+        const candidatos = res.candidates && res.candidates.length ? res.candidates.map(m => m.san).join(',') : 'nenhum';
+        if (viaVoice) anotar(`CAMADA 2 — INTERPRETAÇÃO SAFÁRI CHESS | entrada="${rawPhrase}" | normalizado="${textoNormalizado}" | comando="${res.norm || '—'}" | candidatos=${candidatos} | captura=${Boolean(res.prefersCapture)} | ambiguidade=${Boolean(res.hasAmbiguity)} | sem_captura=${Boolean(res.missingCapture)} | FEN=${fenAntes}`);
+        const registrarResultado = (tipo) => {
+          if (/SEM_CANDIDATOS|AMBIGUO|SEM_CAPTURA_LEGAL/.test(tipo) && viaVoice) {
+            const classe = /AMBIGUO/.test(tipo) ? 'IMPRECISO' : 'IMPOSSIVEL';
+            erros++; errosLista.push({ dito: rawPhrase, tipo: classe, confianca: confidence }); mostrarErros();
+          }
+          anotar(`RESULTADO DO INTERPRETADOR | "${rawPhrase}" | ${tipo} | normalizado="${textoNormalizado}" | candidatos=${candidatos} | FEN=${fenAntes}`);
+        };
         document.getElementById('dbgNorm').textContent = res.norm || '—';
         document.getElementById('dbgCap').textContent = String(Boolean(res.prefersCapture));
         document.getElementById('dbgCand').textContent = res.candidates && res.candidates.length ? res.candidates.map(m => m.san).join(', ') : 'nenhum';
 
         if (res.kind === 'CONFIRM' && pendingMove) {
           const mv = game.move(pendingMove.san); pendingMove = null; elConfirmBox.classList.remove('show');
+          registrarResultado(mv ? 'CONFIRMADO ' + mv.san : 'CONFIRMACAO_SEM_LANCE');
           if (mv) finishPlayerMove(mv, 'Confirmado'); return;
         }
         if (res.kind === 'CANCEL' && pendingMove) {
           pendingMove = null; elConfirmBox.classList.remove('show');
+          registrarResultado('CANCELADO');
           setFeedback('Cancelado', 'Lance descartado.', 'warn'); document.getElementById('dbgDecision').textContent = 'CANCELADO'; speak('Cancelado.'); return;
         }
         if (res.missingCapture) {
+          registrarResultado('SEM_CAPTURA_LEGAL');
           setFeedback(`Bloqueado: "${rawPhrase}"`, 'Sem captura legal nesse destino.', 'err'); document.getElementById('dbgDecision').textContent = 'SEM_CAPTURA'; speak('Não há captura legal nesse destino.'); return;
         }
         if (!res.candidates || !res.candidates.length) {
+          registrarResultado('SEM_CANDIDATOS — verificar transcrição e interpretação');
           setFeedback(`Bloqueado: "${rawPhrase}"`, res.isCastle ? 'Roque indisponível nesta posição.' : 'Lance ilegal ou não reconhecido.', 'err'); document.getElementById('dbgDecision').textContent = 'ILEGAL'; speak('Repita.'); return;
         }
         const primary = res.candidates[0];
         if (res.candidates.length > 1) {
+          registrarResultado('AMBIGUO — aguardando escolha');
           limparPendencias(); pendingList = res.candidates.slice(0, 4);
           const lista = pendingList.map((m, i) => `Opção ${i + 1}: ${NOMES[m.piece]} de ${m.from} para ${m.to}${m.promotion ? ', vira ' + NOMES[m.promotion] : ''}`);
           elConfirmSan.textContent = lista.join(' | '); elConfirmBox.classList.add('show');
@@ -680,19 +734,22 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         }
         const needsConfirm = mode === 'sempre' || (mode === 'seletivo' && (res.candidates.length > 1 || res.hasAmbiguity || confidence < 0.85)) || (mode === 'continuo' && res.candidates.length > 1);
         if (needsConfirm) {
+          registrarResultado('AGUARDANDO_CONFIRMACAO ' + primary.san);
           pendingMove = primary; elConfirmSan.textContent = res.candidates.map(m => m.san).join(' / '); elConfirmBox.classList.add('show');
           document.getElementById('dbgDecision').textContent = 'CONFIRMAR'; setFeedback(`Confirmar: ${primary.san}`, `De "${rawPhrase}" — diga "confirmar" ou "cancelar".`, 'warn'); speak(`Confirmar ${falado(primary)}?`);
         } else {
-          const mv = game.move(primary.san); if (mv) finishPlayerMove(mv, 'Voz PT-BR');
+          const mv = game.move(primary.san);
+          registrarResultado(mv ? 'EXECUTADO ' + mv.san : 'FALHA_AO_EXECUTAR ' + primary.san);
+          if (mv) finishPlayerMove(mv, 'Voz PT-BR');
         }
       }
 
       function avisarFim() {
-        if (game.game_over()) resultado(game.in_checkmate() ? (game.turn() !== myColor ? 'v' : 'd') : 'e');
+        if (game.game_over()) { terminalLocked = true; clearTimeout(aiTimer); clearInterval(clockInterval); clockInterval = null; resultado(game.in_checkmate() ? (game.turn() !== myColor ? 'v' : 'd') : 'e'); }
       }
 
       function finishPlayerMove(mv, source) {
-        lastMove = { from: mv.from, to: mv.to }; renderBoard(); startClock();
+        lastMove = { from: mv.from, to: mv.to }; applyIncrement(); renderBoard(); startClock();
         document.getElementById('dbgDecision').textContent = `EXEC (${mv.san})`; setFeedback(`Executado: ${mv.san}`, `Fonte: ${source}`, '');
         log(`${source}: ${mv.san}`); avisarFim(); if (!game.game_over() && document.getElementById('aiToggle').checked && game.turn() !== myColor) scheduleAI();
       }
@@ -745,9 +802,9 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
 
       function mostrarNivel() { const el = document.getElementById('botNome'); if (el) el.innerHTML = `${med(nivel, 32)} ${NOME_NIVEL[nivel]}`; }
       function jogarAdversario(lance) {
-        if (!game || game.game_over() || game.turn() === myColor) return;
+        if (terminalLocked || !game || game.game_over() || game.turn() === myColor) return;
         const mv = game.move(lance);
-        if (mv) { lastMove = { from: mv.from, to: mv.to }; renderBoard(); startClock(); log(`BOT: ${mv.san}`); avisarFim(); }
+        if (mv) { lastMove = { from: mv.from, to: mv.to }; applyIncrement(); renderBoard(); startClock(); log(`BOT: ${mv.san}`); avisarFim(); }
       }
       function lanceAleatorio() { const l = game.moves(); jogarAdversario(l[Math.floor(Math.random() * l.length)]); }
 
@@ -779,6 +836,8 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
         }
       });
 
+      document.getElementById('abandonBtn').addEventListener('click', () => handleCommand('abandonar a partida'));
+
       document.getElementById('permAudioBtn').addEventListener('click', (e) => {
         permanentAudio = !permanentAudio; e.target.textContent = `Áudio perm.: ${permanentAudio ? 'ON' : 'OFF'}`;
         if (voiceActive && permanentAudio) setMicUI('paused', 'Áudio perm. ON');
@@ -793,7 +852,7 @@ body{font-family:Outfit,system-ui,sans-serif;padding-top:60px}
 
       document.getElementById('resetBtn').addEventListener('click', () => {
         clearTimeout(aiTimer); clearInterval(clockInterval); clockInterval = null; fecharTempo(); semRelogio = false; erros = 0; errosLista = []; mostrarErros();
-        game.reset(); lastMove = null; selectedSq = null; pendingMove = null; elConfirmBox.classList.remove('show');
+        game.reset(); terminalLocked = false; pendingAbandon = false; contado = false; lastMove = null; selectedSq = null; pendingMove = null; pendingList = []; elConfirmBox.classList.remove('show');
         const m = document.getElementById('modeSelect').value; whiteSec = MODE_CLOCKS[m]; blackSec = MODE_CLOCKS[m];
         renderBoard(); setFeedback('Tabuleiro reiniciado', myColor === 'w' ? 'Você joga de brancas.' : 'Você joga de pretas.'); if (myColor === 'b' && document.getElementById('aiToggle').checked) scheduleAI();
       });
