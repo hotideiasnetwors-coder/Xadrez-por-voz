@@ -200,7 +200,7 @@
           <div id="posAbandonoMsg">Partida encerrada.</div>
           <div class="pos-btns">
             <button id="btnContinuarPraticando" class="btn ok" type="button">Continuar praticando</button>
-            <button id="btnMenuSafari" class="btn warn" type="button">Menu Safari</button>
+            <button id="btnMenuSafari" class="btn warn" type="button">Campeonato</button>
           </div>
         </div>
 
@@ -214,6 +214,7 @@
             <button id="revStop" class="btn cancel" type="button" title="Parar">⏹ Stop</button>
             <button id="revAvancar" class="btn" type="button" title="Avançar um lance">▶</button>
             <button id="revFim" class="btn" type="button" title="Ir para o fim">⏭</button>
+            <button id="revResultado" class="btn warn" type="button">Voltar ao resultado</button>
           </div>
         </div>
 
@@ -650,8 +651,10 @@
       }
       const limpo = (x) => String(x).replace(/[<>&]/g, '');
       function telaResultado() {
-        mostrar('resultado', `<h2>${ultimoResultado}</h2>${camp ? escada() : ''}<p>Diga continuar, ver erros ou menu.</p>`,
-          [['▶ Continuar', 'continuar'], [`Ver erros de voz (${erros})`, 'ver erros'], ['⬇ Baixar registro', 'baixar registro'], ['Menu', 'menu']]);
+        const totalLances = game ? game.history().length : 0;
+        const resumo = `<div class="nivel" style="display:block;font-family:Outfit,sans-serif"><b>Resumo da partida</b><p>Resultado: ${limpo(ultimoResultado)}</p><p>Lances realizados: ${totalLances}</p><p>Erros de voz registrados: ${erros}</p><p>Registro da partida preservado para revisão.</p></div>`;
+        mostrar('resultado', `<h2>${ultimoResultado}</h2>${resumo}${camp ? escada() : ''}<p>Consulte as estatísticas ou reveja os lances antes de sair.</p>`,
+          [['▶ Continuar a partida para treino', 'treino'], ['Rever a partida', 'rever partida'], [`Ver erros de voz (${erros})`, 'ver erros'], ['⬇ Baixar registro', 'baixar registro'], ['Campeonato', 'campeonato'], ['Menu principal', 'menu']]);
       }
       function acaoTela(cmd) {
         if (cmd === 'menu') menu();
@@ -662,6 +665,8 @@
           if (estadoTela === 'resultado') partida(myColor === 'w' ? 'b' : 'w');
           else { const salvo = lerCamp(); if (salvo) { camp = salvo; partida(camp.cor || 'w'); } }
         }
+        else if (cmd === 'treino') { fechar(); continuarTreino(); }
+        else if (cmd === 'rever partida') { fechar(); if (!revisorAtivo) abrirRevisor(); }
         else if (cmd === 'ver erros') verErros();
         else if (cmd === 'voltar') telaResultado();
         else if (cmd === 'baixar registro') baixarRegistro();
@@ -680,6 +685,9 @@
         if (estadoTela === 'resultado') {
           if (t === 'continuar') return 'continuar';
           if (/^(ver )?erros$/.test(t)) return 'ver erros';
+          if (/^(rever partida|revisar partida)$/.test(t)) return 'rever partida';
+          if (/^(continuar treino|continuar praticando)$/.test(t)) return 'treino';
+          if (/^campeonato$/.test(t)) return 'campeonato';
           if (/^baixar (o )?registro$/.test(t)) return 'baixar registro';
         }
         if (estadoTela === 'erros' && t === 'voltar') return 'voltar';
@@ -1217,7 +1225,7 @@
 
       document.getElementById('btnContinuarPraticando').addEventListener('click', continuarTreino);
       document.getElementById('btnMenuSafari').addEventListener('click', () => {
-        elPosAbandono.classList.remove('show'); sairRevisor(); menu();
+        elPosAbandono.classList.remove('show'); sairRevisor(); escolherNivel();
       });
       document.getElementById('revInicio').addEventListener('click', () => { revParar(); revIrPara(0); });
       document.getElementById('revVoltar').addEventListener('click', () => { revParar(); revIrPara(revisorPos - 1); });
@@ -1225,6 +1233,7 @@
       document.getElementById('revStop').addEventListener('click', revParar);
       document.getElementById('revAvancar').addEventListener('click', () => { revParar(); revIrPara(revisorPos + 1); });
       document.getElementById('revFim').addEventListener('click', () => { revParar(); revIrPara(revisorLances.length); });
+      document.getElementById('revResultado').addEventListener('click', () => { sairRevisor(); telaResultado(); });
 
       const DONOS = {
         claude: ["abrirPopupAbandono", "abrirRevisor", "acaoTela", "anotar", "applyIncrement", "atualizarEstrelasUI", "atualizarTempoFlag", "baixarRegistro", "comandoTelaVoz", "continuarTreino", "escada", "escolherNivel", "fechar", "fmtClock", "incrementoAtual", "limparPendencias", "log", "med", "menu", "mostrar", "mostrarErros", "mostrarNivel", "mostrarPosFim", "onSquareClick", "pararAbandonoVoz", "partida", "registrarResultadoOficial", "renderBoard", "renderClocks", "renderRevisor", "resultado", "revIrPara", "revParar", "revPlay", "sairRevisor", "startClock", "stopClock", "telaResultado", "tempoAcabou", "verErros"],
