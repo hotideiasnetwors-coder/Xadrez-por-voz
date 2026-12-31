@@ -1,5 +1,79 @@
+Segue o DIARIO.txt acumulativo final de 31/12/2026, com tudo que registramos hoje, incluindo a implantação do Gemini.
 
-Segue o DIARIO.txt acumulativo final de 31/12/2026, com tudo que registramos hoje.
+---
+
+REI FALANTE - DIÁRIO
+
+Data: 2026-12-31
+IA: ChatGPT
+Foco do turno: Observações do teste de voz e requisitos para a próxima atualização.
+O que mudou:
+
+· Registro de observações: melhora parcial na voz; dúvida se o HTML testado era o mais recente; erros de voz ficam para a próxima remessa.
+· Novos requisitos registrados: confirmação falada para abandonar; permanência na tela após xeque-mate com lances em SAN abaixo do tabuleiro; revisão/reprodução da partida (voltar, avançar, Play, pausar).
+· Nenhuma alteração no código nesta operação.
+  O que falta:
+· Verificar se o HTML usado no teste era a versão mais recente.
+· Analisar os novos erros de interpretação de voz na próxima remessa.
+· Implementar a confirmação falada de abandono.
+· Ajustar o comportamento da tela após o xeque-mate e exibir lances em SAN.
+· Conferir o revisor existente (navegação para trás e Play).
+· Testar todas essas situações.
+
+Data: 2026-12-31
+IA: Gemini
+Foco do turno: Publicação do tema visual Savana Noturna, padrão de design e implantação do brasão/logomarca (index_10.html).
+O que mudou:
+
+· Publicado o tema Savana Noturna (4 telas principais), paleta escura/oliva, bordas douradas, tipografia Cinzel/Outfit/monoespaçada, fidelidade às imagens de referência.
+· Inclusão de botões/ícones de recursos futuros apenas no plano visual/estrutural (inativos): Expedições, Ajustes, Conquistas.
+· Brasão na raiz via Opção B: index_10.html resolve brasao-rei-falante.png relativo a ../selo.js, com fallbacks ./brasao-rei-falante.png e /brasao-rei-falante.png, mantendo resolverLogoSrc em DONOS.gemini.
+· Destaque visual da logomarca: hero 136px (até 148px), inner 76px, board emblem 52px, cabeçalho 44px, com moldura dourada e brilho.
+· Preservados: lógica (chess.js/Stockfish em Web Worker com fallback), voz PT-BR, relógios/incrementos, modos Blitz/Rápidas/Clássicas/Treino, revisor pós-partida, registro local, DONOS, suíte de 12 testes, ../selo.js, localStorage com location.pathname.
+· Mapa de pendências: orbe reativo ao microfone; Card "Desafios Diários" desabilitado; integração plena de ações/atalhos nas telas internas; Modo Áudio perm. e confirmação por voz; telemetria de falhas de imagem/áudio.
+· Diagnóstico do orbe: iniciarOrbLeve usa só Math.sin e estados binários; solução leve via Web Audio API (AnalyserNode) com fallback por envelope STT/TTS; manter iniciarOrbLeve em DONOS.gemini e liberar o MediaStream ao pausar.
+  O que falta:
+· Ligar o orbe ao volume real (AnalyserNode + fallback).
+· Definir geração/persistência do Card "Desafios Diários".
+· Conectar transições consistentes entre revisão, erros, nova partida e controles de voz nas telas internas.
+· Validar ciclos de permissão/reconexão de áudio em Android/Chrome.
+· Registrar aviso discreto no diagnóstico quando PNG ou TTS falharem.
+· Aguardar novas imagens de referência para ajustar telas específicas.
+· Avaliar e definir a próxima tarefa: ativar recursos inativos ou avançar na API do Lichess.
+
+Data: 2026-12-31
+IA: Claude
+Foco do turno: Integração do layout Gemini (Savana Noturna) sobre a base ChatGPT (voz).
+O que mudou:
+
+· Lógica, voz, relógios, erros, DONOS, 12 testes, ../selo.js e localStorage (location.pathname) preservados.
+· Trocados pelo layout Gemini: mostrar, menu, telaResultado e modal de confirmação (com peça e ✕).
+· Botões inativos (Expedições/Ajustes/Conquistas) removidos: o Gemini não os tem.
+  O que falta:
+· Pendência: playBeep, unlockAudio e montarLogo sem dona no DONOS (já ocorria na base GPT).
+· Teste no celular: microfone, bipes, confirmação falada de abandono.
+
+Data: 2026-12-31
+IA: DeepSeek
+Foco do turno: Organização do diário e das tarefas do dia.
+O que mudou:
+
+· Tarefa do Claude montada e enviada para integração do layout Gemini sobre a base ChatGPT.
+· Registradas as entregas do ChatGPT, Gemini e Claude do dia, incluindo a implantação do brasão/logomarca no index_10.html.
+  O que falta (para 01/01/2027):
+· Testar no celular o consolidado: microfone, bipes e confirmação falada de abandono.
+· Decidir dono de playBeep, unlockAudio e montarLogo no DONOS.
+· Decidir se os botões inativos (Expedições/Ajustes/Conquistas) voltam.
+· Orbe reativo ao microfone (Gemini): AnalyserNode + fallback STT/TTS, mantendo iniciarOrbLeve em DONOS.gemini.
+· Decidir sobre o Card "Desafios Diários".
+· Integração plena de ações/atalhos nas telas internas.
+· Telemetria de falhas de imagem/áudio no diagnóstico.
+· Novos testes de voz e instruções ao ChatGPT.
+· Novos ajustes de layout.
+· Implantar novos recursos.
+· Kimi: missões históricas (ainda não iniciadas).
+
+Segue o DIARIO.txt acumulativo final de 31/12/2026, 
 
 ---
 
