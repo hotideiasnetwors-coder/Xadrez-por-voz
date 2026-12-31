@@ -3,26 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Xadrez por Voz PT-BR — Rei Falante</title>
+  <title>Safári do Xadrez — Xadrez por Voz PT-BR</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <meta name="google" content="notranslate">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@400;600;800&display=swap">
   <style>
     :root {
-      --bg: #1a1917; --card: #262421; --card-2: #312e2b; --border: #3d3a36;
-      --text: #f5f4f0; --muted: #b5b0a8; --sq-light: #eeeed2; --sq-dark: #769656;
-      --accent: #81b64c; --accent-dark: #5e8c32; --sky: #38bdf8; --amber: #f59e0b;
-      --danger: #e11d48; --hl-light: rgba(246, 246, 105, 0.55); --hl-dark: rgba(186, 202, 43, 0.65);
+      --bg: #111411; --card: #1b201a; --card-2: #242b23; --border: #323b30;
+      --gold: #eab308; --gold-dim: #8a6d2f; --gold-soft: rgba(234, 179, 8, 0.14);
+      --text: #f3f2ec; --muted: #b0b3a8; --sq-light: #e8e6c8; --sq-dark: #6b884b;
+      --accent: #2ea44f; --accent-dark: #1f7a39; --sky: #38bdf8; --amber: #f59e0b;
+      --danger: #d9483b; --hl-light: rgba(246, 246, 105, 0.62); --hl-dark: rgba(186, 202, 43, 0.72);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: Outfit, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text);
-      min-height: 100vh; display: flex; justify-content: center; padding: 60px 10px 10px;
+      font-family: Outfit, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1b2319 0%, var(--bg) 56%);
+      color: var(--text); min-height: 100vh; display: flex; justify-content: center; padding: 62px 10px 28px;
     }
-    .app { width: 100%; max-width: 920px; display: flex; flex-direction: column; gap: 10px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
-    .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-    .header h1 { font-size: 1.05rem; font-weight: 800; }
+    .app { width: 100%; max-width: 960px; display: flex; flex-direction: column; gap: 10px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32); }
+    .header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      border-color: var(--gold-dim); background: rgba(27, 32, 26, 0.96);
+    }
+    .header h1 { font-family: Cinzel, serif; font-size: 1.05rem; font-weight: 800; color: #f3d27a; }
     .header p { font-size: 0.78rem; color: var(--muted); }
     .status-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .pill {
@@ -30,24 +35,26 @@
       border-radius: 999px; padding: 5px 10px; font-size: 0.76rem; font-weight: 700;
     }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: #78736b; }
-    .dot.listening { background: var(--accent); box-shadow: 0 0 0 3px rgba(129, 182, 76, 0.28); }
+    .dot.listening { background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25); }
     .dot.paused { background: var(--sky); }
     .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
     @media (min-width: 820px) { .grid { grid-template-columns: 1.12fr 0.88fr; align-items: start; } }
     .board-col { display: flex; flex-direction: column; gap: 8px; }
     .player-bar {
       display: flex; justify-content: space-between; align-items: center; background: var(--card);
-      border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 0.9rem;
+      border: 1px solid var(--border); border-radius: 14px; padding: 9px 12px; font-size: 0.9rem;
     }
+    .player-bar.opponent { border-color: rgba(234, 179, 8, 0.35); background: linear-gradient(90deg, #222920 0%, #1b201a 100%); }
     .clock {
-      background: #141311; border: 1px solid var(--border); padding: 4px 10px; border-radius: 7px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800;
+      background: #121512; border: 1px solid var(--border); padding: 5px 12px; border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800; font-variant-numeric: tabular-nums;
     }
-    .clock.active { background: var(--sq-light); color: #1a1917; }
+    .clock.active { background: var(--sq-light); color: #121512; border-color: var(--gold); }
     .clock.off { opacity: 0.35; }
+    .board-frame { position: relative; background: #242b23; padding: 4px; border-radius: 16px; border: 1px solid var(--gold-dim); }
     .board-wrap {
       width: 100%; aspect-ratio: 1 / 1; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
-      border-radius: 10px; overflow: hidden; border: 2px solid #44403b; user-select: none;
+      border-radius: 12px; overflow: hidden; user-select: none;
     }
     .sq { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
     .sq.light { background: var(--sq-light); color: var(--sq-dark); }
@@ -61,50 +68,56 @@
     .piece-svg { width: 88%; height: 88%; pointer-events: none; display: block; }
     .controls-col { display: flex; flex-direction: column; gap: 10px; }
     .btn-one {
-      width: 100%; padding: 15px 16px; border: none; border-radius: 12px; background: var(--accent); color: #fff;
-      font-size: 1rem; font-weight: 800; cursor: pointer;
+      width: 100%; padding: 14px 16px; border: 1px solid #3c5439; border-radius: 14px;
+      background: linear-gradient(180deg, #273325 0%, #1b221a 100%); color: #f3f2ec;
+      font-size: 0.98rem; font-weight: 800; cursor: pointer;
     }
-    .btn-one.active { background: var(--danger); }
+    .btn-one.active { background: linear-gradient(180deg, #c9473a 0%, #8f2d20 100%); border-color: var(--danger); }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     select, .btn {
-      background: var(--card-2); color: var(--text); border: 1px solid var(--border); border-radius: 9px;
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border); border-radius: 12px;
       padding: 9px 11px; font-size: 0.84rem; font-weight: 700; cursor: pointer;
     }
     select { flex: 1; }
-    .btn.ok { background: var(--accent-dark); border-color: var(--accent); }
-    .btn.warn { background: #92400e; border-color: var(--amber); }
-    .btn.cancel { background: #881337; border-color: var(--danger); }
-    .feedback { background: #171614; border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 12px; font-size: 0.86rem; }
-    .feedback.warn { border-left-color: var(--amber); }
+    .btn.ok { background: var(--accent); border-color: #46be66; color: #fff; }
+    .btn.warn { background: #6b4e14; border-color: var(--gold); color: #fef3c7; }
+    .btn.cancel { background: #9b342b; border-color: #e05a47; color: #fff; }
+    .btn.inactive-ui, .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; border-style: dashed; }
+    .feedback { background: #161b15; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; padding: 10px 12px; font-size: 0.86rem; }
+    .feedback.warn { border-left-color: var(--gold); }
     .feedback.err { border-left-color: var(--danger); }
     .feedback .muted { color: var(--muted); font-size: 0.78rem; margin-top: 4px; }
     .confirm-box {
-      display: none; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.5);
-      border-radius: 10px; padding: 10px; margin-top: 8px;
+      display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: min(92vw, 370px); z-index: 104;
+      background: #1d231c; border: 1.5px solid var(--gold-dim);
+      border-radius: 18px; padding: 18px; box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72); text-align: center;
     }
     .confirm-box.show { display: block; }
+    .confirm-piece { width: 58px; height: 58px; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; background: #141813; border: 1px solid var(--gold-dim); border-radius: 14px; }
+    .confirm-close { position: absolute; top: 10px; right: 12px; background: transparent; border: none; color: var(--muted); font-size: 1.1rem; cursor: pointer; }
     .input-row { display: flex; gap: 6px; margin-top: 6px; }
     .input-row input {
-      flex: 1; background: #171614; border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px;
+      flex: 1; background: #121512; border: 1px solid var(--border); border-radius: 12px; padding: 9px 11px;
       color: var(--text); font-size: 0.9rem;
     }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .chip {
       background: var(--card-2); border: 1px solid var(--border); color: var(--text); border-radius: 999px;
-      padding: 6px 10px; font-size: 0.76rem; font-weight: 600; cursor: pointer;
+      padding: 6px 12px; font-size: 0.76rem; font-weight: 600; cursor: pointer;
     }
-    .chip:hover { border-color: var(--accent); }
+    .chip:hover { border-color: var(--gold); }
     .dbg-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; font-size: 0.78rem; }
-    .dbg-cell { background: #171614; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; }
+    .dbg-cell { background: #121512; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; }
     .dbg-val { font-family: ui-monospace, monospace; font-weight: 700; margin-top: 2px; word-break: break-word; }
     .log {
-      margin-top: 8px; background: #171614; border: 1px solid var(--border); border-radius: 8px; padding: 8px;
+      margin-top: 8px; background: #121512; border: 1px solid var(--border); border-radius: 8px; padding: 8px;
       max-height: 190px; overflow-y: auto; font-family: ui-monospace, monospace; font-size: 0.75rem; line-height: 1.4; white-space: pre-wrap;
     }
     .pass { color: #86efac; }
     .fail { color: #fda4af; }
     .tempo-flag {
-      display: none; margin-top: 2px; padding: 6px 10px; border-radius: 8px; background: rgba(225, 29, 72, 0.16);
+      display: none; margin-top: 2px; padding: 6px 10px; border-radius: 8px; background: rgba(217, 72, 59, 0.16);
       border: 1px solid var(--danger); color: #fecdd3; font-size: 0.78rem; font-weight: 700;
     }
     .tempo-flag.show { display: block; }
@@ -114,50 +127,78 @@
     }
     .treino-badge.show { display: inline-block; }
     .pos-abandono {
-      display: none; margin-top: 8px; padding: 10px; border-radius: 10px; background: rgba(225, 29, 72, 0.12);
+      display: none; margin-top: 8px; padding: 10px; border-radius: 12px; background: rgba(217, 72, 59, 0.12);
       border: 1px solid var(--danger); color: #fecdd3; font-size: 0.86rem; font-weight: 700; text-align: center;
     }
     .pos-abandono.show { display: block; }
     .pos-btns { display: flex; gap: 8px; margin-top: 8px; }
     .pos-btns .btn { flex: 1; }
     .revisor {
-      display: none; margin-top: 10px; padding: 10px; border-radius: 10px; background: #171614; border: 1px solid var(--border);
+      display: none; margin-top: 10px; padding: 10px; border-radius: 12px; background: #161b15; border: 1px solid var(--border);
     }
     .revisor.show { display: block; }
     .revisor-title { font-size: 0.78rem; color: var(--muted); font-weight: 800; letter-spacing: .04em; margin-bottom: 6px; }
     .revisor-san {
-      font-family: ui-monospace, monospace; font-size: 0.82rem; color: #e5e2dc; background: #141311;
+      font-family: ui-monospace, monospace; font-size: 0.82rem; color: #e5e2dc; background: #121512;
       border: 1px solid var(--border); border-radius: 8px; padding: 8px; max-height: 140px; overflow-y: auto; white-space: pre-wrap;
     }
     .revisor-ctrl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .revisor-ctrl .btn { flex: 1; min-width: 44px; text-align: center; padding: 8px 6px; }
     .barra {
       position: fixed; top: 8px; z-index: 101; display: flex; align-items: center; gap: 8px; height: 44px;
-      padding: 0 14px 0 8px; border-radius: 22px; background: #262421; border: 1px solid #8a6d2f; color: #f5f4f0;
-      font: 600 1rem Outfit, sans-serif;
+      padding: 0 14px 0 8px; border-radius: 22px; background: #1b201a; border: 1px solid var(--gold-dim); color: #f3f2ec;
+      font: 600 1rem Outfit, sans-serif; cursor: pointer;
     }
-    .luz { width: 12px; height: 12px; border-radius: 50%; background: #e11d48; }
+    .luz { width: 12px; height: 12px; border-radius: 50%; background: var(--danger); }
     .on .luz { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
     .tela {
-      position: fixed; inset: 0; z-index: 100; overflow: auto; padding: 68px 22px 24px; background: #141311; color: #f5f4f0;
-      text-align: center; font: 400 1.05rem Outfit, sans-serif;
+      position: fixed; inset: 0; z-index: 100; overflow: auto; padding: 66px 16px 28px;
+      background: radial-gradient(circle at top, #1d261b 0%, var(--bg) 65%); color: #f3f2ec;
+      text-align: center; font: 400 1.02rem Outfit, sans-serif;
     }
     .tela h2 {
-      font: 800 1.9rem Cinzel, serif; color: #e8c56a; letter-spacing: .04em; margin: 8px 0 14px; padding-bottom: 12px;
-      border-bottom: 1px solid #8a6d2f;
+      font: 800 1.45rem Cinzel, serif; color: #f3d27a; letter-spacing: .04em; margin: 4px 0 12px; padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
     }
-    .tela p { margin: 12px 0; color: #cfc9bf; }
+    .tela p { margin: 10px 0; color: var(--muted); font-size: 0.94rem; }
     .tela button {
-      display: block; width: 100%; margin: 12px 0; padding: 16px; border-radius: 14px; border: 1px solid #8a6d2f;
-      background: #262421; color: #f5f4f0; font: 600 1.15rem Outfit, sans-serif; letter-spacing: .02em; cursor: pointer;
+      display: block; width: 100%; margin: 10px 0; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--card); color: #f3f2ec; font: 700 1.04rem Outfit, sans-serif; cursor: pointer;
     }
-    .tela button:first-of-type { background: #e8c56a; color: #1a1917; border-color: #e8c56a; }
+    .tela button.cta-primary { background: var(--accent); color: #ffffff; border-color: #46be66; font-weight: 800; }
+    .tela button.cta-secondary { background: var(--card-2); color: #f3f2ec; border-color: var(--gold-dim); }
+    .tela button.cta-ghost { background: transparent; color: var(--muted); border-color: var(--border); font-size: 0.94rem; }
+    .tela button[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; border-style: dashed; }
+    .safari-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
+    .safari-card {
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px;
+      background: var(--card); border: 1px solid var(--border); text-align: left;
+    }
+    .safari-card.atual { border-color: var(--gold); background: linear-gradient(90deg, rgba(234,179,8,0.12), var(--card)); }
+    .safari-meta { flex: 1; min-width: 0; }
+    .safari-title { font-family: Cinzel, serif; font-weight: 800; font-size: 1rem; color: #f3f2ec; }
+    .safari-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .safari-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .safari-stars { color: var(--gold); font-size: 0.82rem; letter-spacing: 1px; }
+    .safari-badge { font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--border); color: var(--muted); }
+    .safari-badge.on { color: #86efac; border-color: rgba(74,222,128,0.35); background: rgba(74,222,128,0.12); }
     .nivel {
-      display: flex; align-items: center; gap: 12px; margin: 8px 0; padding: 8px 12px; border-radius: 14px; background: #262421;
-      border: 1px solid #3d3a36; text-align: left; font: 600 1.1rem Cinzel, serif;
+      display: flex; align-items: center; gap: 12px; margin: 8px 0; padding: 8px 12px; border-radius: 14px; background: var(--card);
+      border: 1px solid var(--border); text-align: left; font: 600 1.05rem Cinzel, serif;
     }
-    .nivel.atual { border-color: #e8c56a; }
-    .nivel span { margin-left: auto; color: #e8c56a; }
+    .nivel.atual { border-color: var(--gold); background: rgba(234, 179, 8, 0.12); }
+    .nivel span { margin-left: auto; color: var(--gold); }
+    .err-card {
+      background: #161b15; border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+      margin: 12px 0; text-align: left; font-size: 0.86rem;
+    }
+    .err-card-title { font-weight: 800; color: #f3d27a; margin-bottom: 8px; }
+    .err-item { padding: 8px 10px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); margin-bottom: 6px; }
+    .err-item:last-child { margin-bottom: 0; }
+    .tela-inner { max-width: 500px; margin: 0 auto; }
+    .debug-panel { display: none; }
+    .debug-panel.open { display: block; }
+    .brand-badge svg { width: 28px; height: 28px; }
   </style>
 </head>
 <body>
@@ -169,17 +210,19 @@
       </div>
       <div class="status-pills">
         <span class="pill"><span id="micDot" class="dot"></span><span id="micLabel">Pausado</span></span>
-        <span id="modePill" class="pill" style="color:#bae6fd;">Rápidas (10+5)</span>
+        <span id="modePill" class="pill" style="color:#f9df95;border-color:var(--gold-dim);">Rápidas (10+5)</span>
       </div>
     </header>
 
     <main class="grid">
       <section class="board-col">
-        <div class="player-bar">
+        <div class="player-bar opponent">
           <span id="botNome">Capivara</span>
           <span id="clockBlack" class="clock">10:00</span>
         </div>
-        <div id="board" class="board-wrap" aria-label="Tabuleiro de xadrez"></div>
+        <div class="board-frame">
+          <div id="board" class="board-wrap" aria-label="Tabuleiro de xadrez"></div>
+        </div>
         <div class="player-bar">
           <span>♔ Você <small id="turnText" style="color:var(--muted);margin-left:6px;">• Sua vez</small><span id="treinoBadge" class="treino-badge">TREINO</span></span>
           <span id="clockWhite" class="clock active">10:00</span>
@@ -190,7 +233,7 @@
           <div id="posAbandonoMsg">Partida encerrada.</div>
           <div class="pos-btns">
             <button id="btnContinuarPraticando" class="btn ok" type="button">Continuar praticando</button>
-            <button id="btnMenuSafari" class="btn warn" type="button">Menu Safari</button>
+            <button id="btnMenuSafari" class="btn warn" type="button">Campeonato</button>
           </div>
         </div>
 
@@ -204,6 +247,7 @@
             <button id="revStop" class="btn cancel" type="button" title="Parar">⏹ Stop</button>
             <button id="revAvancar" class="btn" type="button" title="Avançar um lance">▶</button>
             <button id="revFim" class="btn" type="button" title="Ir para o fim">⏭</button>
+            <button id="revResultado" class="btn warn" type="button">Voltar ao resultado</button>
           </div>
         </div>
 
@@ -246,22 +290,26 @@
             <div class="muted">Use o botão único, fale em PT-BR ou teste pelos chips.</div>
           </div>
 
-          <div id="confirmBox" class="confirm-box">
-            <div style="font-size:0.84rem;color:#fde68a;margin-bottom:6px;">
-              Confirmar lance: <strong id="confirmSan">—</strong>
-            </div>
-            <div class="row">
-              <button id="confirmYesBtn" class="btn ok" style="flex:1;">✓ Confirmar</button>
-              <button id="confirmNoBtn" class="btn cancel" style="flex:1;">✕ Cancelar</button>
+          <div id="confirmBox" class="confirm-box" role="dialog" aria-label="Confirmar lance">
+            <button id="confirmCloseBtn" class="confirm-close" type="button" aria-label="Fechar">✕</button>
+            <div id="confirmPiece" class="confirm-piece"></div>
+            <div style="font-size:0.82rem;color:var(--muted);">Confirmar lance:</div>
+            <div style="font-size:1.15rem;color:#fde68a;margin:4px 0 12px;"><strong id="confirmSan">—</strong></div>
+            <div class="row" style="flex-direction:column;">
+              <button id="confirmYesBtn" class="btn ok" style="width:100%;">✓ Confirmar</button>
+              <button id="confirmNoBtn" class="btn cancel" style="width:100%;">✕ Cancelar</button>
             </div>
           </div>
 
           <div class="row" style="margin-top:8px;">
             <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;cursor:pointer;">
-              <input id="ttsToggle" type="checkbox" checked /> TTS PT-BR
+              <input id="ttsToggle" type="checkbox" /> TTS PT-BR
             </label>
             <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;cursor:pointer;">
               <input id="aiToggle" type="checkbox" checked /> BOT Local
+            </label>
+            <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input id="voiceConfirmToggle" type="checkbox" /> Assistente de voz confirma
             </label>
           </div>
         </div>
@@ -290,10 +338,12 @@
           <div class="row" style="justify-content:space-between;">
             <strong style="font-size:0.82rem;color:var(--muted);">DEPURAÇÃO &amp; TESTES</strong>
             <div class="row" style="gap:6px;">
+              <button id="toggleDebugBtn" class="btn" style="padding:5px 9px;font-size:0.76rem;" type="button">Mostrar diagnóstico</button>
               <button id="runAllTests" class="btn warn" style="padding:5px 9px;font-size:0.76rem;">▶ Rodar todos os testes</button>
               <button id="clearLogBtn" class="btn" style="padding:5px 9px;font-size:0.76rem;">Limpar</button>
             </div>
           </div>
+          <div id="debugPanel" class="debug-panel">
           <div class="dbg-grid">
             <div class="dbg-cell"><div style="color:var(--muted);font-size:0.7rem;">NORMALIZADO</div><div id="dbgNorm" class="dbg-val">—</div></div>
             <div class="dbg-cell"><div style="color:var(--muted);font-size:0.7rem;">PREFERS CAPTURE</div><div id="dbgCap" class="dbg-val">false</div></div>
@@ -302,6 +352,7 @@
           </div>
           <div id="testesBox" class="log">Nenhum teste rodado ainda.</div>
           <div id="logBox" class="log">Pronto para validar comandos PT-BR com chess.js.</div>
+          </div>
         </div>
       </section>
     </main>
@@ -368,6 +419,39 @@
       const elRevisor = document.getElementById('revisor');
       const elRevisorSan = document.getElementById('revisorSan');
       const modeSel = () => document.getElementById('modeSelect');
+      let audioCtx = null;
+      function unlockAudio() {
+        try {
+          if (!audioCtx) { const Ctx = window.AudioContext || window.webkitAudioContext; if (Ctx) audioCtx = new Ctx(); }
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (_) {}
+      }
+      function playBeep(type) {
+        if (!audioCtx) unlockAudio();
+        if (!audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          if (type === 'ok') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(660, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+            osc.connect(gain).connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.12);
+          } else {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.linearRampToValueAtTime(160, now + 0.18);
+            gain.gain.setValueAtTime(0.13, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.connect(gain).connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.21);
+          }
+        } catch (_) {}
+      }
 
       function log(msg, cls = '') {
         const line = document.createElement('div');
@@ -469,17 +553,35 @@
         return String(raw || '').toLowerCase()
           .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
           .replace(/[.,!?;:\-–—/]+/g, ' ')
-          .replace(/\b(rock|rok|roc|roque)\b/g, 'roque')
-          .replace(/\b(cavalho|cavalo|cavalos|cav)\b/g, 'cavalo')
-          .replace(/\b(tori|torri|tore|torres)\b/g, 'torre')
-          .replace(/\b(ar|aco)\b/g, 'a')
-          .replace(/\b(piao|pioes|peao|peoes|pe)\b/g, 'peao')
-          .replace(/\b(versus|versos|vs)\b/g, 'toma')
-          .replace(/\b(comeu|come|capturou|captura|pegou|pega|matou|mata)\b/g, 'toma')
+          .replace(/\b(rock|rok|roc|roq|roque|roqui)\b/g, 'roque')
+          .replace(/\b(grande|grand|longo|maior)\b/g, 'grande')
+          .replace(/\b(pequeno|pequena|curto|menor)\b/g, 'pequeno')
+          .replace(/\b(cavalho|cavalete|cavalo|cavalos|cav|cavalo)\b/g, 'cavalo')
+          .replace(/\b(tori|torri|tore|torto|thor|torres)\b/g, 'torre')
+          .replace(/\b(bispa|bispu|bispo)\b/g, 'bispo')
+          .replace(/\b(dama|rainha)\b/g, 'dama')
+          .replace(/\b(piao|pioes|peao|peoes|peaozinho|pião)\b/g, 'peao')
+          .replace(/\b(versus|versos|vs|contra)\b/g, 'toma')
+          .replace(/\b(comeu|come|capturou|captura|capturar|pegou|pega|matou|mata)\b/g, 'toma')
+          .replace(/\b(ate|para|pra|em|na|no)\b/g, ' ')
+          .replace(/\b(efe|éfe)\b/g, 'f')
+          .replace(/\b(ag[aá]|haga)\b/g, 'h')
+          .replace(/\b(b[eê])\b/g, 'b')
+          .replace(/\b(c[eê])\b/g, 'c')
+          .replace(/\b(d[eê])\b/g, 'd')
+          .replace(/\b(g[eê]|ji)\b/g, 'g')
+          .replace(/\b(ah|ar|aco)\b/g, 'a')
           .replace(/\b(e|eh|he)\s*([1-8])\b/g, 'e$2')
+          .replace(/\b(um|uma)\b/g, '1')
+          .replace(/\b(dois|duas)\b/g, '2')
+          .replace(/\b(tres)\b/g, '3')
+          .replace(/\b(quatro)\b/g, '4')
+          .replace(/\b(cinco)\b/g, '5')
+          .replace(/\b(seis|meia)\b/g, '6')
+          .replace(/\b(sete)\b/g, '7')
+          .replace(/\b(oito)\b/g, '8')
           .replace(/\s+/g, ' ').trim();
       }
-
       function extractSquares(tokens, txt) {
         const out = [], re = /\b([a-h])\s*([1-8])\b/g;
         let m;
@@ -542,25 +644,44 @@
         tela = document.createElement('div');
         tela.setAttribute('role', 'dialog');
         tela.className = 'tela';
-        tela.innerHTML = html;
+        tela.innerHTML = '<div class="tela-inner">' + html + '</div>';
         botoes.forEach(([texto, cmd]) => {
           const b = document.createElement('button');
           b.textContent = texto;
           b.onclick = () => acaoTela(cmd);
-          tela.appendChild(b);
+          tela.querySelector('.tela-inner').appendChild(b);
         });
         if (!voiceActive) {
           const b = document.createElement('button');
           b.textContent = '🎙️ Ligar a voz';
           b.onclick = () => { elOneBtn.click(); b.remove(); };
-          tela.appendChild(b);
+          tela.querySelector('.tela-inner').appendChild(b);
         }
         document.body.appendChild(tela);
       }
       function menu() {
         camp = null; mostrarNivel();
-        mostrar('inicio', `<h2>Xadrez por Voz</h2><p>${[1, 2, 3, 4, 5].map(n => med(n, 56)).join(' ')}</p>`,
-          [['🏆 Safári do Xadrez', 'campeonato'], ['♟ Jogar livre', 'jogar livre']]);
+        const salvo = lerCamp();
+        const cards = [1, 2, 3, 4, 5].map(n => {
+          const ativa = salvo && salvo.n === n;
+          const estrelas = salvo ? (n < salvo.n ? '★★★★' : n === salvo.n ? '★'.repeat(Math.min(4, Math.max(1, Math.round((salvo.v || 0) * 2)))) + '☆'.repeat(Math.max(0, 4 - Math.min(4, Math.max(1, Math.round((salvo.v || 0) * 2))))) : '☆☆☆☆') : '☆☆☆☆';
+          const badge = ativa ? '<span class="safari-badge on">Em curso</span>' : (salvo && n < salvo.n ? '<span class="safari-badge">Concluído</span>' : '<span class="safari-badge">Nível ' + n + '</span>');
+          return `<div class="safari-card${ativa ? ' atual' : ''}">${med(n, 50)}<div class="safari-meta"><div class="safari-title">${NOME_NIVEL[n]}</div><div class="safari-sub">Expedição de ${NOME_NIVEL[n]} • Safári PT-BR</div></div><div class="safari-right"><div class="safari-stars">${estrelas}</div>${badge}</div></div>`;
+        }).join('');
+        mostrar('inicio', `<h2>Safári do Xadrez</h2><div class="safari-list">${cards}</div>`, []);
+        const box = tela.querySelector('.tela-inner');
+        const bSafari = document.createElement('button');
+        bSafari.className = 'cta-primary';
+        bSafari.textContent = '🏆 Safári do Xadrez';
+        bSafari.onclick = () => acaoTela('campeonato');
+        const bLivre = document.createElement('button');
+        bLivre.className = 'cta-secondary';
+        bLivre.textContent = '♟ Jogar Livre';
+        bLivre.onclick = () => acaoTela('jogar livre');
+        box.appendChild(bSafari);
+        box.appendChild(bLivre);
+        const micBtn = [...box.querySelectorAll('button')].find(x => x.textContent.includes('Ligar a voz'));
+        if (micBtn) micBtn.className = 'cta-ghost';
       }
       function escolherNivel() {
         const salvo = lerCamp();
@@ -581,8 +702,18 @@
       }
       const limpo = (x) => String(x).replace(/[<>&]/g, '');
       function telaResultado() {
-        mostrar('resultado', `<h2>${ultimoResultado}</h2>${camp ? escada() : ''}<p>Diga continuar, ver erros ou menu.</p>`,
-          [['▶ Continuar', 'continuar'], [`Ver erros de voz (${erros})`, 'ver erros'], ['⬇ Baixar registro', 'baixar registro'], ['Menu', 'menu']]);
+        const totalLances = game ? game.history().length : 0;
+        const ultimosErros = errosLista.slice(-3).map(e => `<div class="err-item">❌ Você disse: "<b>${limpo(e.dito)}</b>" → ${e.tipo === 'IMPRECISO' ? 'Ambiguidade / duas opções' : 'Lance ilegal ou não reconhecido'}</div>`).join('');
+        const errosBloco = `<div class="err-card"><div class="err-card-title">Erros de Voz (${erros})</div>${ultimosErros || '<div class="err-item">Nenhum erro de voz registrado nesta partida.</div>'}</div>`;
+        const resumo = `<div class="nivel" style="display:block;font-family:Outfit,sans-serif"><b>Resumo da partida</b><p>Resultado: ${limpo(ultimoResultado)} • Lances: ${totalLances}</p></div>`;
+        mostrar('resultado', `<h2>🎉 ${ultimoResultado}</h2>${resumo}${errosBloco}${camp ? escada() : ''}`,
+          [['▶ Continuar Safári', 'treino'], ['Rever a partida', 'rever partida'], [`Ver Erros (${erros})`, 'ver erros'], ['⬇ Baixar Registro', 'baixar registro'], ['≡ Menu', 'menu']]);
+        const btns = [...tela.querySelectorAll('.tela-inner > button')];
+        if (btns[0]) btns[0].className = 'cta-primary';
+        if (btns[1]) btns[1].className = 'cta-secondary';
+        if (btns[2]) btns[2].className = 'cta-secondary';
+        if (btns[3]) btns[3].className = 'cta-ghost';
+        if (btns[4]) btns[4].className = 'cta-ghost';
       }
       function acaoTela(cmd) {
         if (cmd === 'menu') menu();
@@ -593,6 +724,8 @@
           if (estadoTela === 'resultado') partida(myColor === 'w' ? 'b' : 'w');
           else { const salvo = lerCamp(); if (salvo) { camp = salvo; partida(camp.cor || 'w'); } }
         }
+        else if (cmd === 'treino') { fechar(); continuarTreino(); }
+        else if (cmd === 'rever partida') { fechar(); if (!revisorAtivo) abrirRevisor(); }
         else if (cmd === 'ver erros') verErros();
         else if (cmd === 'voltar') telaResultado();
         else if (cmd === 'baixar registro') baixarRegistro();
@@ -611,6 +744,9 @@
         if (estadoTela === 'resultado') {
           if (t === 'continuar') return 'continuar';
           if (/^(ver )?erros$/.test(t)) return 'ver erros';
+          if (/^(rever partida|revisar partida)$/.test(t)) return 'rever partida';
+          if (/^(continuar treino|continuar praticando)$/.test(t)) return 'treino';
+          if (/^campeonato$/.test(t)) return 'campeonato';
           if (/^baixar (o )?registro$/.test(t)) return 'baixar registro';
         }
         if (estadoTela === 'erros' && t === 'voltar') return 'voltar';
@@ -653,8 +789,8 @@
         const cor = res === 'e' ? '' : (res === 'v') === (myColor === 'w') ? 'As brancas ganharam' : 'As pretas ganharam';
         const pop = document.createElement('div');
         pop.setAttribute('role', 'alert');
-        pop.style.cssText = 'position:fixed;top:32%;left:8%;right:8%;z-index:102;padding:22px 16px;border-radius:16px;background:rgba(20,19,17,.94);color:#f5f4f0;border:2px solid #e8c56a;text-align:center;font:800 1.4rem Cinzel,serif';
-        pop.innerHTML = `${res === 'v' ? '🎉 Parabéns, você ganhou!' : res === 'd' ? 'Você perdeu' : 'Empate ' + motivo}<br><small style="color:#e8c56a">${cor}</small>`;
+        pop.style.cssText = 'position:fixed;top:32%;left:8%;right:8%;z-index:102;padding:22px 16px;border-radius:16px;background:rgba(20,21,19,.96);color:#f5f4f0;border:2px solid #eab308;text-align:center;font:800 1.4rem Cinzel,serif';
+        pop.innerHTML = `${res === 'v' ? '🎉 Parabéns, você ganhou!' : res === 'd' ? 'Você perdeu' : 'Empate ' + motivo}<br><small style="color:#eab308">${cor}</small>`;
         document.body.appendChild(pop);
         esperando = true;
         setTimeout(() => {
@@ -670,7 +806,7 @@
         p.id = 'popupAb';
         p.setAttribute('role', 'alertdialog');
         p.style.cssText = 'position:fixed;inset:0;z-index:103;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:20px';
-        p.innerHTML = '<div style="background:#262421;border:2px solid #e11d48;border-radius:14px;padding:18px;max-width:340px;text-align:center;color:#f5f4f0;font:600 1rem Outfit,sans-serif"><div style="margin-bottom:14px">Abandonar a partida? Você perde e registra 0★.</div><div style="display:flex;gap:8px"><button id="popAbSim" class="btn cancel" style="flex:1">Confirmar</button><button id="popAbNao" class="btn ok" style="flex:1">Cancelar</button></div></div>';
+        p.innerHTML = '<div style="background:#20231e;border:2px solid #e05a47;border-radius:14px;padding:18px;max-width:340px;text-align:center;color:#f5f4f0;font:600 1rem Outfit,sans-serif"><div style="margin-bottom:14px">Abandonar a partida? Você perde e registra 0★.</div><div style="display:flex;gap:8px"><button id="popAbSim" class="btn cancel" style="flex:1">Confirmar</button><button id="popAbNao" class="btn ok" style="flex:1">Cancelar</button></div></div>';
         document.body.appendChild(p);
         document.getElementById('popAbSim').onclick = () => { p.remove(); resultado('d', 'abandono'); };
         document.getElementById('popAbNao').onclick = () => { p.remove(); setFeedback('Abandono cancelado', 'A partida continua exatamente de onde estava.'); };
@@ -737,13 +873,19 @@
           if (!viaVoice) pararAbandonoVoz();
           else if (/^sim$/.test(t)) { pararAbandonoVoz(); resultado('d', 'abandono'); return true; }
           else if (/^nao$/.test(t)) { pararAbandonoVoz(); setFeedback('Abandono cancelado', 'A partida continua exatamente de onde estava.'); speak('Abandono cancelado. A partida continua.'); return true; }
-          else { speak('Diga sim para abandonar ou não para continuar.'); return true; }
+          else { playBeep('err'); setFeedback('Confirmação não reconhecida', 'Diga “sim” para abandonar ou “não” para continuar.', 'warn'); return true; }
         }
         if (esperando) return true;
         if (tela || t === 'menu') {
           const c = t === 'menu' ? 'menu' : comandoTelaVoz(t);
           if (c) acaoTela(c);
           else speak('');
+          return true;
+        }
+        if (/\bnao (quero )?abandonar( a partida)?\b/.test(t) || /\bnao desisto\b/.test(t)) {
+          pararAbandonoVoz();
+          playBeep('err');
+          setFeedback('Abandono não solicitado', 'A partida continua normalmente.', 'warn');
           return true;
         }
         if (/^(abandonar( a partida)?|abandono|desisto|desistir)$/.test(t) && !terminalLocked && !game.game_over()) {
@@ -940,28 +1082,34 @@
         if (res.kind === 'CANCEL' && pendingMove) {
           pendingMove = null; elConfirmBox.classList.remove('show');
           registrarResultado('CANCELADO');
-          setFeedback('Cancelado', 'Lance descartado.', 'warn'); document.getElementById('dbgDecision').textContent = 'CANCELADO'; speak('Cancelado.'); return;
+          setFeedback('Cancelado', 'Lance descartado.', 'warn'); document.getElementById('dbgDecision').textContent = 'CANCELADO'; if (viaVoice) playBeep('err'); return;
         }
         if (res.missingCapture) {
-          registrarResultado('SEM_CAPTURA_LEGAL');
-          setFeedback(`Bloqueado: "${rawPhrase}"`, 'Sem captura legal nesse destino.', 'err'); document.getElementById('dbgDecision').textContent = 'SEM_CAPTURA'; speak('Não há captura legal nesse destino.'); return;
+          registrarResultado('SEM_CAPTURA_LEGAL'); playBeep('err');
+          setFeedback(`Bloqueado: "${rawPhrase}"`, 'Lance não reconhecido ou captura inválida.', 'err'); document.getElementById('dbgDecision').textContent = 'SEM_CAPTURA'; return;
         }
         if (!res.candidates || !res.candidates.length) {
-          registrarResultado('SEM_CANDIDATOS — verificar transcrição e interpretação');
-          setFeedback(`Bloqueado: "${rawPhrase}"`, res.isCastle ? 'Roque indisponível nesta posição.' : 'Lance ilegal ou não reconhecido.', 'err'); document.getElementById('dbgDecision').textContent = 'ILEGAL'; speak('Repita.'); return;
+          registrarResultado('SEM_CANDIDATOS — verificar transcrição e interpretação'); playBeep('err');
+          setFeedback(`Bloqueado: "${rawPhrase}"`, res.isCastle ? 'Roque indisponível nesta posição.' : 'Lance ilegal ou não reconhecido.', 'err'); document.getElementById('dbgDecision').textContent = 'ILEGAL'; return;
         }
         const primary = res.candidates[0];
         if (res.candidates.length > 1) {
-          registrarResultado('AMBIGUO — aguardando escolha');
-          limparPendencias(); pendingList = res.candidates.slice(0, 4);
-          const lista = pendingList.map((m, i) => `Opção ${i + 1}: ${NOMES[m.piece]} de ${m.from} para ${m.to}${m.promotion ? ', vira ' + NOMES[m.promotion] : ''}`);
-          elConfirmSan.textContent = lista.join(' | '); elConfirmBox.classList.add('show');
-          setFeedback('Qual lance?', lista.join('<br>'), 'warn'); speak(lista.join('. ') + '. Diga o número.'); return;
+          registrarResultado('AMBIGUO — aguardando esclarecimento');
+          limparPendencias();
+          playBeep('err');
+          if (mode === 'sempre') {
+            const origens = [...new Set(res.candidates.map(m => m.from))];
+            setFeedback('Lance ambíguo', `Informe a casa de origem para identificar o lance (${origens.join(', ')}).`, 'warn');
+          } else {
+            setFeedback('Lance não identificado', 'Informe a origem da torre ou do cavalo.', 'err');
+          }
+          document.getElementById('dbgDecision').textContent = 'AMBIGUO';
+          return;
         }
-        const needsConfirm = mode === 'sempre' || (mode === 'seletivo' && (res.hasAmbiguity || confidence < 0.85)) || (mode === 'continuo' && res.candidates.length > 1);
+        const needsConfirm = viaVoice && (mode === 'sempre' || document.getElementById('voiceConfirmToggle').checked);
         if (needsConfirm) {
           registrarResultado('AGUARDANDO_CONFIRMACAO ' + primary.san);
-          pendingMove = primary; elConfirmSan.textContent = res.candidates.map(m => m.san).join(' / '); elConfirmBox.classList.add('show');
+          pendingMove = primary; elConfirmSan.textContent = res.candidates.map(m => m.san).join(' / '); document.getElementById('confirmPiece').innerHTML = pieceSVG(game.turn(), primary.piece || 'n'); elConfirmBox.classList.add('show');
           document.getElementById('dbgDecision').textContent = 'CONFIRMAR'; setFeedback(`Confirmar: ${primary.san}`, `De "${rawPhrase}" — diga "confirmar" ou "cancelar".`, 'warn'); speak(`Confirmar ${falado(primary)}?`);
         } else {
           const mv = game.move(primary.san);
@@ -975,6 +1123,7 @@
       }
 
       function finishPlayerMove(mv, source) {
+        if (source === 'Toque') playBeep('ok');
         lastMove = { from: mv.from, to: mv.to };
         applyIncrement();
         renderBoard();
@@ -1065,7 +1214,13 @@
         }, 400);
       }
 
+      document.addEventListener('pointerdown', unlockAudio, { once: true });
+      document.getElementById('toggleDebugBtn').addEventListener('click', (e) => {
+        const open = document.getElementById('debugPanel').classList.toggle('open');
+        e.currentTarget.textContent = open ? 'Ocultar diagnóstico' : 'Mostrar diagnóstico';
+      });
       elOneBtn.addEventListener('click', () => {
+        unlockAudio();
         voiceActive = !voiceActive;
         if (voiceActive) {
           if (!recognition) recognition = setupSTT();
@@ -1120,6 +1275,7 @@
 
       document.getElementById('confirmYesBtn').addEventListener('click', () => handleCommand('confirmar'));
       document.getElementById('confirmNoBtn').addEventListener('click', () => handleCommand('cancelar'));
+      document.getElementById('confirmCloseBtn').addEventListener('click', () => handleCommand('cancelar'));
       document.getElementById('manualForm').addEventListener('submit', (e) => {
         e.preventDefault(); const inp = document.getElementById('manualInput'); const v = inp.value.trim();
         if (!v) return; inp.value = ''; handleCommand(v, 0.96);
@@ -1129,7 +1285,7 @@
 
       document.getElementById('btnContinuarPraticando').addEventListener('click', continuarTreino);
       document.getElementById('btnMenuSafari').addEventListener('click', () => {
-        elPosAbandono.classList.remove('show'); sairRevisor(); menu();
+        elPosAbandono.classList.remove('show'); sairRevisor(); escolherNivel();
       });
       document.getElementById('revInicio').addEventListener('click', () => { revParar(); revIrPara(0); });
       document.getElementById('revVoltar').addEventListener('click', () => { revParar(); revIrPara(revisorPos - 1); });
@@ -1137,6 +1293,7 @@
       document.getElementById('revStop').addEventListener('click', revParar);
       document.getElementById('revAvancar').addEventListener('click', () => { revParar(); revIrPara(revisorPos + 1); });
       document.getElementById('revFim').addEventListener('click', () => { revParar(); revIrPara(revisorLances.length); });
+      document.getElementById('revResultado').addEventListener('click', () => { sairRevisor(); telaResultado(); });
 
       const DONOS = {
         claude: ["abrirPopupAbandono", "abrirRevisor", "acaoTela", "anotar", "applyIncrement", "atualizarEstrelasUI", "atualizarTempoFlag", "baixarRegistro", "comandoTelaVoz", "continuarTreino", "escada", "escolherNivel", "fechar", "fmtClock", "incrementoAtual", "limparPendencias", "log", "med", "menu", "mostrar", "mostrarErros", "mostrarNivel", "mostrarPosFim", "onSquareClick", "pararAbandonoVoz", "partida", "registrarResultadoOficial", "renderBoard", "renderClocks", "renderRevisor", "resultado", "revIrPara", "revParar", "revPlay", "sairRevisor", "startClock", "stopClock", "telaResultado", "tempoAcabou", "verErros"],
@@ -1296,6 +1453,13 @@
         btn.disabled = false;
       });
 
+      (function montarLogo() {
+        const h = document.getElementById('botNome');
+        if (h && !document.getElementById('headerLogo')) {
+          const s = document.createElement('span'); s.id = 'headerLogo'; s.className = 'brand-badge'; s.setAttribute('aria-hidden', 'true');
+          s.innerHTML = pieceSVG('w', 'k'); h.parentNode.insertBefore(s, h);
+        }
+      })();
       mostrarNivel();
       renderBoard();
       atualizarTempoFlag();
