@@ -142,8 +142,18 @@
       font-family: ui-monospace, monospace; font-size: 0.82rem; color: #e5e2dc; background: #121512;
       border: 1px solid var(--border); border-radius: 8px; padding: 8px; max-height: 140px; overflow-y: auto; white-space: pre-wrap;
     }
-    .revisor-ctrl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .revisor-ctrl .btn { flex: 1; min-width: 44px; text-align: center; padding: 8px 6px; }
+    .revisor-ctrl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; align-items: stretch; }
+    .revisor-ctrl .btn { flex: 1 1 auto; min-width: 44px; text-align: center; padding: 8px 6px; display: inline-flex; align-items: center; justify-content: center; line-height: 1.15; }
+    .revisor-ctrl #revResultado { flex: 1 1 120px; white-space: normal; font-size: 0.78rem; padding: 8px 10px; }
+    .rf-top-logo {
+      position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 101;
+      display: flex; align-items: center; justify-content: center; height: 48px; padding: 2px 6px;
+      background: transparent; border: none;
+    }
+    .rf-logo-btn { cursor: pointer; transition: transform 0.16s ease, filter 0.16s ease; }
+    .rf-logo-btn:hover { transform: scale(1.06); filter: drop-shadow(0 0 14px rgba(234, 179, 8, 0.55)); }
+    .rf-logo-btn:active { transform: scale(0.95); }
+    .rf-tech-meta { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; font-size: 0.74rem; color: var(--muted); }
     .barra {
       position: fixed; top: 8px; z-index: 101; display: flex; align-items: center; gap: 8px; height: 44px;
       padding: 0 14px 0 8px; border-radius: 22px; background: #1b201a; border: 1px solid var(--gold-dim); color: #f3f2ec;
@@ -169,15 +179,19 @@
     .tela button.cta-secondary { background: var(--card-2); color: #f3f2ec; border-color: var(--gold-dim); }
     .tela button.cta-ghost { background: transparent; color: var(--muted); border-color: var(--border); font-size: 0.94rem; }
     .tela button[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; border-style: dashed; }
-    .safari-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
-    .safari-card {
-      display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px;
+    .safari-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; }
+    .tela button.safari-card {
+      display: flex !important; flex-direction: row !important; align-items: center !important;
+      justify-content: flex-start !important; gap: 10px !important;
+      width: 100%; margin: 0 !important; padding: 8px 12px !important; border-radius: 14px;
       background: var(--card); border: 1px solid var(--border); text-align: left;
     }
+    .tela button.safari-card.atual { border-color: var(--gold); background: linear-gradient(90deg, rgba(234,179,8,0.12), var(--card)); }
+    .safari-card svg { flex-shrink: 0; }
     .safari-card.atual { border-color: var(--gold); background: linear-gradient(90deg, rgba(234,179,8,0.12), var(--card)); }
     .safari-meta { flex: 1; min-width: 0; }
-    .safari-title { font-family: Cinzel, serif; font-weight: 800; font-size: 1rem; color: #f3f2ec; }
-    .safari-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .safari-title { font-family: Cinzel, serif; font-weight: 800; font-size: 0.92rem; color: #f3f2ec; line-height: 1.15; }
+    .safari-sub { font-size: 0.72rem; color: var(--muted); margin-top: 1px; line-height: 1.15; }
     .safari-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
     .safari-stars { color: var(--gold); font-size: 0.82rem; letter-spacing: 1px; }
     .safari-badge { font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--border); color: var(--muted); }
@@ -288,19 +302,7 @@
 </head>
 <body>
   <div class="app">
-    <header class="card header">
-      <div class="rf-brand-inline">
-        <span id="rfHeaderLogo" aria-hidden="true"></span>
-        <div>
-          <h1>Rei Falante</h1>
-          <p>Xadrez por Voz PT-BR • Safári do Xadrez</p>
-        </div>
-      </div>
-      <div class="status-pills">
-        <span class="pill"><span id="micDot" class="dot"></span><span id="micLabel">Pausado</span></span>
-        <span id="modePill" class="pill" style="color:#f9df95;border-color:var(--gold-dim);">Rápidas (10+5)</span>
-      </div>
-    </header>
+    <div id="rfHeaderLogo" class="rf-top-logo rf-logo-btn" role="button" tabindex="0" title="Rei Falante — voltar ao menu" aria-label="Rei Falante"></div>
 
     <main class="grid">
       <section class="board-col">
@@ -308,7 +310,6 @@
           <span id="botNome">Capivara</span>
           <span id="clockBlack" class="clock">10:00</span>
         </div>
-        <div id="rfBoardEmblem" class="rf-board-emblem" aria-label="Brasão Rei Falante"></div>
         <div class="board-frame">
           <div id="board" class="board-wrap" aria-label="Tabuleiro de xadrez"></div>
         </div>
@@ -327,8 +328,6 @@
         </div>
 
         <div id="revisor" class="revisor">
-          <div class="revisor-title">REVER A PARTIDA (NOTAÇÃO ALGÉBRICA)</div>
-          <div id="revisorSan" class="revisor-san">Nenhum lance.</div>
           <div class="revisor-ctrl">
             <button id="revInicio" class="btn" type="button" title="Ir para o início">⏮</button>
             <button id="revVoltar" class="btn" type="button" title="Voltar um lance">◀</button>
@@ -338,9 +337,11 @@
             <button id="revFim" class="btn" type="button" title="Ir para o fim">⏭</button>
             <button id="revResultado" class="btn warn" type="button">Voltar ao resultado</button>
           </div>
+          <div class="revisor-title">REVER A PARTIDA (NOTAÇÃO ALGÉBRICA)</div>
+          <div id="revisorSan" class="revisor-san">Nenhum lance.</div>
         </div>
 
-        <div class="card">
+        <div id="historyCard" class="card">
           <div class="row" style="justify-content:space-between;">
             <strong style="font-size:0.82rem;color:var(--muted);">HISTÓRICO (SAN)</strong>
             <div class="row" style="gap:6px;">
@@ -424,6 +425,13 @@
         </div>
 
         <div class="card">
+          <div class="rf-tech-meta" style="margin-top:0;padding-top:0;border-top:none;margin-bottom:8px;">
+            <span>Xadrez por Voz PT-BR • Board API fair-play • Gate anti-eco pós-TTS</span>
+            <div class="status-pills">
+              <span class="pill"><span id="micDot" class="dot"></span><span id="micLabel">Pausado</span></span>
+              <span id="modePill" class="pill" style="color:#f9df95;border-color:var(--gold-dim);">Rápidas (10+5)</span>
+            </div>
+          </div>
           <div class="row" style="justify-content:space-between;">
             <strong style="font-size:0.82rem;color:var(--muted);">DEPURAÇÃO &amp; TESTES</strong>
             <div class="row" style="gap:6px;">
@@ -439,6 +447,7 @@
             <div class="dbg-cell"><div style="color:var(--muted);font-size:0.7rem;">CANDIDATOS LEGAIS</div><div id="dbgCand" class="dbg-val">—</div></div>
             <div class="dbg-cell"><div style="color:var(--muted);font-size:0.7rem;">DECISÃO / GATE</div><div id="dbgDecision" class="dbg-val">Pronto</div></div>
           </div>
+          <div id="rfTelemetria" class="feedback warn" style="margin-top:8px;font-size:0.78rem;"></div>
           <div id="testesBox" class="log">Nenhum teste rodado ainda.</div>
           <div id="logBox" class="log">Pronto para validar comandos PT-BR com chess.js.</div>
           </div>
@@ -479,13 +488,14 @@
       let whiteSec = 600, blackSec = 600, clockInterval = null;
       let tempoExcedido = false, tempoExcedidoLado = null, tempoExcedidoPerdeu = false;
       let revisorAtivo = false, revisorLances = [], revisorPos = 0, revisorTimer = null;
+      let pendingMenu = false, menuTimer = null, analiseToken = 0, analiseEsperando = null, analiseUltimo = null, motorAnaliseOuvido = false;
 
       const MODE_CLOCKS = { continuo: 300, seletivo: 600, sempre: 900, treino: 600 };
       const MODE_INCREMENTS = { continuo: 3, seletivo: 5, sempre: 0 };
       const NIVEIS = { 1: [0, 1], 2: [2, 3], 3: [5, 5], 4: [9, 8], 5: [14, 11] };
       const NOME_NIVEL = ['', 'Capivara', 'Pangaré', 'Raposa', 'Pantera', 'Leão'];
       const NOMES = { k: 'rei', q: 'dama', r: 'torre', b: 'bispo', n: 'cavalo', p: 'peão' };
-      const PIECE_MAP = { cavalo: 'n', cavalho: 'n', cav: 'n', horse: 'n', bispo: 'b', bispu: 'b', torre: 'r', tore: 'r', tori: 'r', torri: 'r', dama: 'q', rainha: 'q', rei: 'k', peao: 'p', piao: 'p', pe: 'p', peaozinho: 'p' };
+      const PIECE_MAP = { cavalo: 'n', cavalho: 'n', cav: 'n', horse: 'n', bispo: 'b', bispu: 'b', torre: 'r', tore: 'r', tori: 'r', torri: 'r', dama: 'q', rainha: 'q', rei: 'k', rey: 'k', peao: 'p', piao: 'p', pe: 'p', peaozinho: 'p' };
       const CAPTURE_OPS = new Set(['toma', 'tomou', 'tomar', 'come', 'comeu', 'captura', 'capturou', 'capturar', 'pega', 'pegou', 'xis', 'x', 'versus', 'versos', 'contra', 'vs', 'comi', 'com', 'mata', 'matou']);
       const COL_MAP = { a: 'a', ah: 'a', ar: 'a', aco: 'a', b: 'b', be: 'b', 'bê': 'b', bi: 'b', c: 'c', ce: 'c', 'cê': 'c', se: 'c', si: 'c', d: 'd', de: 'd', 'dê': 'd', di: 'd', e: 'e', 'é': 'e', 'ê': 'e', eh: 'e', he: 'e', f: 'f', efe: 'f', 'éfe': 'f', g: 'g', ge: 'g', 'gê': 'g', ji: 'g', h: 'h', aga: 'h', 'agá': 'h', haga: 'h' };
       const ROW_MAP = { '1': '1', um: '1', uma: '1', '2': '2', dois: '2', duas: '2', '3': '3', tres: '3', 'três': '3', '4': '4', quatro: '4', '5': '5', cinco: '5', '6': '6', seis: '6', meia: '6', '7': '7', sete: '7', '8': '8', oito: '8' };
@@ -539,7 +549,7 @@
             osc.connect(gain).connect(audioCtx.destination);
             osc.start(now); osc.stop(now + 0.21);
           }
-        } catch (_) {}
+        } catch (_) { rfTelemetria('bipe de áudio falhou'); }
       }
 
       function log(msg, cls = '') {
@@ -649,6 +659,7 @@
           .replace(/\b(tori|torri|tore|torto|thor|torres)\b/g, 'torre')
           .replace(/\b(bispa|bispu|bispo)\b/g, 'bispo')
           .replace(/\b(dama|rainha)\b/g, 'dama')
+          .replace(/\b(rey|rei)\b/g, 'rei')
           .replace(/\b(piao|pioes|peao|peoes|peaozinho|pião)\b/g, 'peao')
           .replace(/\b(versus|versos|vs|contra)\b/g, 'toma')
           .replace(/\b(comeu|come|capturou|captura|capturar|pegou|pega|matou|mata)\b/g, 'toma')
@@ -737,11 +748,21 @@
       function logoRF(tam = 64) {
         const px = Number(tam) || 64;
         const srcImg = resolverLogoSrc();
-        return `<img class="rf-logo-svg rf-brasao-img" src="${srcImg}" width="${px}" height="${px}" alt="Rei Falante" loading="eager" decoding="async" style="width:${px}px;height:${px}px;object-fit:contain;display:block;" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='./${LOGO_BRASAO_ARQUIVO}';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='/${LOGO_BRASAO_ARQUIVO}';}" />`;
+        return `<img class="rf-logo-svg rf-brasao-img" src="${srcImg}" width="${px}" height="${px}" alt="Rei Falante" loading="eager" decoding="async" style="width:${px}px;height:${px}px;object-fit:contain;display:block;" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='./${LOGO_BRASAO_ARQUIVO}';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='/${LOGO_BRASAO_ARQUIVO}';}else{window.rfTelemetria&&window.rfTelemetria('brasão PNG não carregou');}" />`;
       }
 
+      const rfFalhas = new Set();
+      function rfTelemetria(origem) {
+        if (rfFalhas.has(origem)) return;
+        rfFalhas.add(origem);
+        anotar(`FALHA | ${origem}`);
+        const el = document.getElementById('rfTelemetria');
+        if (el) el.innerHTML = [...rfFalhas].map(x => `⚠️ ${String(x).replace(/[<>&]/g, '')}`).join('<br>');
+      }
+      window.rfTelemetria = rfTelemetria;
+
       let rfOrbRAF = null, rfAnalyser = null, rfMicStream = null, rfMicCtx = null, rfMicData = null, rfMicBusy = false, rfEnv = 0;
-      const isAndroidUA = () => /Android/i.test(navigator.userAgent || '');
+      function isAndroidUA() { return /Android/i.test(navigator.userAgent || ''); }
       function liberarMicOrb() {
         rfMicBusy = false;
         rfAnalyser = null;
@@ -980,10 +1001,51 @@
       }
       function escolherNivel() {
         const salvo = lerCamp();
-        mostrar('nivel', `<div class="rf-inner-logo">${logoRF(76)}</div><h2>🏆 Safári do Xadrez</h2><p>Diga o nível inicial: um a cinco${salvo ? ', ou continuar' : ''}.</p>`,
-          [...(salvo ? [['▶ Continuar', 'continuar']] : []), ...[1, 2, 3, 4, 5].map(n => [`${n}. ${NOME_NIVEL[n]}`, `nivel:${n}`])]);
+        const atual = salvo ? Number(salvo.n) || 1 : 1;
+        const estrelasSalvas = salvo ? Math.max(0, Number(salvo.estrelas) || 0) : 0;
+        const cards = [1, 2, 3, 4, 5].map((n) => {
+          const isAtual = n === atual;
+          const estrelas = n < atual ? '★★★☆' : (isAtual ? '★'.repeat(Math.min(4, Math.max(1, Math.round(estrelasSalvas)))) + '☆'.repeat(Math.max(0, 4 - Math.min(4, Math.max(1, Math.round(estrelasSalvas))))) : '☆☆☆☆');
+          const badge = isAtual ? '<span class="safari-badge on">Em curso</span>' : `<span class="safari-badge">Nível ${n}</span>`;
+          return `
+            <button type="button" class="safari-card${isAtual ? ' atual' : ''}" data-cmd="nivel:${n}">
+              ${med(n, 40)}
+              <div class="safari-meta">
+                <div class="safari-title">${NOME_NIVEL[n].toUpperCase()}</div>
+                <div class="safari-sub">Expedição de ${NOME_NIVEL[n]} • Safári PT-BR</div>
+              </div>
+              <div class="safari-right">
+                <div class="safari-stars">${estrelas}</div>
+                ${badge}
+              </div>
+            </button>
+          `;
+        }).join('');
+        const continuarHtml = salvo
+          ? `<button type="button" class="cta-primary" data-cmd="continuar" style="margin:0 0 10px;">▶ Continuar (${NOME_NIVEL[atual]})</button>`
+          : '';
+        const html = `
+          <div class="rf-inner-logo">${logoRF(76)}</div>
+          <h2>🏆 SAFÁRI DO XADREZ</h2>
+          <p>Diga o nível inicial: um a cinco${salvo ? ', ou continuar' : ''}.</p>
+          ${continuarHtml}
+          <div class="safari-list">${cards}</div>
+        `;
+        mostrar('nivel', html, []);
+        const bMicExtra = [...tela.querySelectorAll('.tela-inner > button')].find(x => x.textContent.includes('Ligar a voz'));
+        if (bMicExtra) bMicExtra.remove();
+        tela.querySelectorAll('[data-cmd]').forEach((el) => {
+          el.onclick = () => acaoTela(el.getAttribute('data-cmd'));
+        });
+        if (!voiceActive) {
+          const b = document.createElement('button');
+          b.textContent = '🎙️ Ligar a voz';
+          b.onclick = () => { elOneBtn.click(); b.remove(); };
+          tela.querySelector('.tela-inner').appendChild(b);
+        }
       }
       function partida(cor) {
+        analiseToken++; analiseDados = null;
         erros = 0; errosLista = []; myColor = cor; contado = false; semRelogio = false;
         tempoExcedido = false; tempoExcedidoLado = null; tempoExcedidoPerdeu = false; relogioIniciado = false;
         limparPendencias(); pararAbandonoVoz();
@@ -1024,6 +1086,10 @@
         else if (cmd === 'ver erros') verErros();
         else if (cmd === 'voltar') telaResultado();
         else if (cmd === 'baixar registro') baixarRegistro();
+        else if (cmd === 'revisar') { fechar(); if (!revisorAtivo) abrirRevisor(); }
+        else if (cmd === 'voltar resultado') telaResultado();
+        else if (cmd === 'nova partida') partida(myColor);
+        else if (cmd === 'analise profunda') iniciarAnalise(1200);
       }
       function comandoTelaVoz(t) {
         if (t === 'menu') return 'menu';
@@ -1043,6 +1109,12 @@
           if (/^(continuar treino|continuar praticando)$/.test(t)) return 'treino';
           if (/^campeonato$/.test(t)) return 'campeonato';
           if (/^baixar (o )?registro$/.test(t)) return 'baixar registro';
+        }
+        if (estadoTela === 'resultado' && /^nova partida$/.test(t)) return 'nova partida';
+        if (estadoTela === 'analise') {
+          if (/^(comecar |iniciar )?(a )?(revisao|revisar)$/.test(t)) return 'revisar';
+          if (/^voltar( ao)? resultado$/.test(t)) return 'voltar resultado';
+          if (/^analise profunda$/.test(t)) return 'analise profunda';
         }
         if (estadoTela === 'erros' && t === 'voltar') return 'voltar';
         return null;
@@ -1091,8 +1163,7 @@
         setTimeout(() => {
           pop.remove(); esperando = false;
           mostrarPosFim(titulo);
-          telaResultado();
-        }, 4500);
+        }, 2500);
       }
 
       function abrirPopupAbandono() {
@@ -1107,21 +1178,162 @@
         document.getElementById('popAbNao').onclick = () => { p.remove(); setFeedback('Abandono cancelado', 'A partida continua exatamente de onde estava.'); };
       }
 
+      function partidaEmAndamento() {
+        return Boolean(game) && !contado && !terminalLocked && !game.game_over() && game.history().length > 0;
+      }
+      function pedirSairMenu() {
+        if (!partidaEmAndamento()) { acaoTela('menu'); return; }
+        pendingMenu = true; clearTimeout(menuTimer);
+        menuTimer = setTimeout(() => { pendingMenu = false; }, 20000);
+        setFeedback('Voltar ao menu?', 'Diga “sim” para sair (conta como derrota, 0★) ou “não” para continuar.', 'warn');
+        speak('Voltar ao menu encerra a partida como derrota. Você deseja sair? Diga sim ou não.');
+      }
+      function rfAnaliseMsg(e) {
+        if (!analiseEsperando) return;
+        const s = String(e.data);
+        const sc = s.match(/score (cp|mate) (-?\d+)/);
+        if (sc && s.indexOf('info') === 0) {
+          const v = Number(sc[2]);
+          analiseUltimo = sc[1] === 'cp' ? v : Math.sign(v || 1) * (10000 - Math.min(99, Math.abs(v)) * 100);
+        }
+        const bm = s.match(/^bestmove (\S+)/);
+        if (bm) { const r = analiseEsperando; analiseEsperando = null; r({ score: analiseUltimo, best: bm[1] }); }
+      }
+      function analisarPosicao(fen, ms) {
+        return new Promise((resolve) => {
+          analiseUltimo = null;
+          const limite = setTimeout(() => { analiseEsperando = null; resolve(null); }, ms + 2500);
+          analiseEsperando = (r) => { clearTimeout(limite); resolve(r); };
+          motor.postMessage('setoption name Skill Level value 20');
+          motor.postMessage('position fen ' + fen);
+          motor.postMessage('go depth 12 movetime ' + ms);
+        });
+      }
+      function avaliacaoBranca(fen, score) {
+        if (score == null) return null;
+        const v = fen.split(' ')[1] === 'b' ? -score : score;
+        return Math.max(-1000, Math.min(1000, v));
+      }
+      let analiseDados = null;
+      const VALOR_PECA = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+      function chanceVitoria(cp) {
+        return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+      }
+      function eUmSacrificio(fen, m) {
+        const g = new ChessCtor(fen);
+        const peca = VALOR_PECA[m.piece] || 0;
+        const capt = m.captured ? (VALOR_PECA[m.captured] || 0) : 0;
+        if (!g.move(m.san)) return false;
+        const atacado = g.moves({ verbose: true }).some(x => x.to === m.to);
+        return atacado && capt < peca;
+      }
+      function classificarAnalise(lances, fens, ev, best) {
+        const marcas = [];
+        const acc = { w: [], b: [] };
+        lances.forEach((m, i) => {
+          const a = ev[i], b = ev[i + 1];
+          if (a == null || b == null) { marcas.push({ san: m.san, cor: m.color, cls: null }); return; }
+          const s = m.color === 'w' ? 1 : -1;
+          const perda = Math.max(0, chanceVitoria(s * a) - chanceVitoria(s * b));
+          const melhor = best[i] === (m.from + m.to + (m.promotion || ''));
+          let cls;
+          if (melhor && eUmSacrificio(fens[i], m)) cls = 'Brilhante !!';
+          else if (melhor) cls = 'Melhor ★';
+          else if (perda < 2) cls = 'Excelente !';
+          else if (perda < 10) cls = 'Bom';
+          else if (perda < 20) cls = 'Imprecisão ?!';
+          else if (perda < 30) cls = 'Erro ?';
+          else cls = 'Erro grave ??';
+          acc[m.color].push(Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * perda) - 3.1668)));
+          marcas.push({ san: m.san, cor: m.color, cls });
+        });
+        const precisao = (arr) => arr.length ? (arr.reduce((x, y) => x + y, 0) / arr.length).toFixed(1) : null;
+        return { marcas, precisaoW: precisao(acc.w), precisaoB: precisao(acc.b) };
+      }
+      function graficoAvaliacao(ev) {
+        const W = 320, H = 110, n = Math.max(1, ev.length - 1);
+        const pts = ev.map((v, i) => v == null ? null : `${(i / n * W).toFixed(1)},${(H - chanceVitoria(v) / 100 * H).toFixed(1)}`).filter(Boolean);
+        return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gráfico de chance de vitória"><rect width="${W}" height="${H}" fill="#121512"/><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="#363c32"/><polyline fill="none" stroke="#eab308" stroke-width="2" points="${pts.join(' ')}"/></svg>`;
+      }
+      function montarCorpoAnalise() {
+        const d = analiseDados;
+        if (!d) return '<p>Sem dados de análise.</p>';
+        if (!d.pronto) return `<p id="rfAnaliseProg">Analisando posição ${Math.min(d.feitas + 1, d.total)} de ${d.total}…</p><p style="font-size:0.78rem">Você pode começar a revisão enquanto isso.</p>`;
+        const valid = d.ev.filter(v => v != null).length;
+        if (!valid) return '<p>Análise indisponível: o motor não respondeu nesta partida.</p>';
+        const r = classificarAnalise(d.lances, d.fens, d.ev, d.best);
+        const meu = myColor, outro = myColor === 'w' ? 'b' : 'w';
+        const meuP = meu === 'w' ? r.precisaoW : r.precisaoB, outroP = outro === 'w' ? r.precisaoW : r.precisaoB;
+        const cont = (cor) => { const o = {}; r.marcas.filter(x => x.cor === cor && x.cls).forEach(x => { o[x.cls] = (o[x.cls] || 0) + 1; }); return o; };
+        const cm = cont(meu), co = cont(outro);
+        const ordem = ['Brilhante !!', 'Melhor ★', 'Excelente !', 'Bom', 'Imprecisão ?!', 'Erro ?', 'Erro grave ??'];
+        const linhas = ordem.map(k => `<div class="nivel" style="display:flex;justify-content:space-between"><span>${k}</span><span>${cm[k] || 0} • ${co[k] || 0}</span></div>`).join('');
+        const notaveis = r.marcas.map((x, i) => ({ x, n: Math.floor(i / 2) + 1 })).filter(o => ['Brilhante !!', 'Erro ?', 'Erro grave ??', 'Imprecisão ?!'].includes(o.x.cls))
+          .map(o => `${o.n}. ${o.x.san} ${o.x.cls}`).join(' • ') || 'Nenhum lance notável.';
+        return `<div class="nivel" style="display:flex;justify-content:space-around;text-align:center"><div><small>Você</small><div>${meuP}%</div></div><div><small>Computador</small><div>${outroP}%</div></div></div>`
+          + `<p style="font-size:0.8rem">Chance de vitória das brancas</p>${graficoAvaliacao(d.ev)}`
+          + `<div style="text-align:left;margin:10px 0"><small>Classificação (você • computador)</small>${linhas}</div>`
+          + `<div style="text-align:left;font-size:0.82rem">Destaques: ${notaveis}</div>`
+          + `<p style="font-size:0.75rem">Escala de chance de vitória (Lichess). Profundidade limitada pelo tempo do celular.</p>`;
+      }
+      function atualizarCorpoAnalise() {
+        if (estadoTela !== 'analise' || !tela) return;
+        const inner = tela.querySelector('.tela-inner');
+        if (!inner) return;
+        inner.innerHTML = `<div class="rf-inner-logo">${logoRF(76)}</div><h2>📊 Análise da partida</h2><p>${ultimoResultado}</p>${montarCorpoAnalise()}`;
+        const bRev = document.createElement('button'); bRev.className = 'cta-primary'; bRev.textContent = '▶ Começar a Revisão'; bRev.onclick = () => acaoTela('revisar');
+        inner.appendChild(bRev);
+        if (analiseDados && analiseDados.pronto && !analiseDados.semMotor) {
+          const bProf = document.createElement('button'); bProf.className = 'cta-secondary'; bProf.textContent = '🔬 Análise profunda (mais lenta)'; bProf.onclick = () => acaoTela('analise profunda');
+          inner.appendChild(bProf);
+        }
+        const bVolta = document.createElement('button'); bVolta.className = 'cta-ghost'; bVolta.textContent = 'Voltar ao resultado'; bVolta.onclick = () => acaoTela('voltar resultado');
+        inner.appendChild(bVolta);
+      }
+      function mostrarTelaAnalise() {
+        mostrar('analise', '', []);
+        atualizarCorpoAnalise();
+      }
+      function iniciarAnalise(ms = 350) {
+        const tok = ++analiseToken;
+        const lances = game.history({ verbose: true });
+        const base = new ChessCtor(inicioFEN || undefined);
+        const fens = [base.fen()];
+        lances.forEach(m => { base.move(m.san); fens.push(base.fen()); });
+        analiseDados = { lances, fens, ev: [], best: [], total: fens.length, feitas: 0, pronto: false, semMotor: false, ms };
+        if (!motor || !lances.length) { analiseDados.pronto = true; analiseDados.semMotor = true; mostrarTelaAnalise(); return; }
+        if (!motorAnaliseOuvido) { motor.addEventListener('message', rfAnaliseMsg); motorAnaliseOuvido = true; }
+        mostrarTelaAnalise();
+        (async () => {
+          for (let i = 0; i < analiseDados.total; i++) {
+            const r = await analisarPosicao(fens[i], ms);
+            if (tok !== analiseToken) return;
+            analiseDados.ev[i] = r ? avaliacaoBranca(fens[i], r.score) : null;
+            analiseDados.best[i] = r ? r.best : null;
+            analiseDados.feitas = i + 1;
+            const p = document.getElementById('rfAnaliseProg');
+            if (p && estadoTela === 'analise') p.textContent = `Analisando posição ${Math.min(i + 2, analiseDados.total)} de ${analiseDados.total}…`;
+          }
+          if (tok !== analiseToken) return;
+          analiseDados.pronto = true;
+          atualizarCorpoAnalise();
+        })();
+      }
       function mostrarPosFim(msg) {
         elPosAbandonoMsg.textContent = msg || 'Partida encerrada.';
         elPosAbandono.classList.add('show');
-        abrirRevisor();
+        iniciarAnalise();
       }
       function abrirRevisor() {
         revisorLances = game.history({ verbose: true }) || [];
         revisorPos = revisorLances.length;
         revisorAtivo = true;
-        elRevisor.classList.add('show');
+        elRevisor.classList.add('show'); const hc = document.getElementById('historyCard'); if (hc) hc.style.display = 'none';
         renderRevisor();
       }
       function sairRevisor() {
         revParar(); revisorAtivo = false; revisorLances = []; revisorPos = 0; lastMove = null;
-        elRevisor.classList.remove('show');
+        elRevisor.classList.remove('show'); const hc = document.getElementById('historyCard'); if (hc) hc.style.display = '';
       }
       function renderRevisor() {
         if (!revisorLances.length) elRevisorSan.textContent = 'Nenhum lance.';
@@ -1164,11 +1376,25 @@
 
       function comandoDeVoz(raw, viaVoice = false) {
         const t = normalizePT(raw);
+        if (pendingMenu) {
+          if (/^sim$/.test(t)) {
+            pendingMenu = false; clearTimeout(menuTimer);
+            if (!contado && game.history().length) registrarResultadoOficial('derrota', null);
+            pararAbandonoVoz(); menu(); speak(''); return true;
+          }
+          if (/^nao$/.test(t)) { pendingMenu = false; clearTimeout(menuTimer); setFeedback('Partida mantida', 'Continue jogando normalmente.'); speak('Partida mantida.'); return true; }
+          pendingMenu = false; clearTimeout(menuTimer);
+        }
         if (pendingAbandon) {
           if (!viaVoice) pararAbandonoVoz();
           else if (/^sim$/.test(t)) { pararAbandonoVoz(); resultado('d', 'abandono'); return true; }
           else if (/^nao$/.test(t)) { pararAbandonoVoz(); setFeedback('Abandono cancelado', 'A partida continua exatamente de onde estava.'); speak('Abandono cancelado. A partida continua.'); return true; }
           else { playBeep('err'); setFeedback('Confirmação não reconhecida', 'Diga “sim” para abandonar ou “não” para continuar.', 'warn'); return true; }
+        }
+        if (revisorAtivo && !tela) {
+          if (t === 'analise') { mostrarTelaAnalise(); return true; }
+          const rv = { 'inicio': 'revInicio', 'fim': 'revFim', 'proximo': 'revAvancar', 'avancar': 'revAvancar', 'anterior': 'revVoltar', 'voltar lance': 'revVoltar', 'play': 'revPlay', 'reproduzir': 'revPlay', 'parar': 'revStop', 'pausar': 'revStop', 'resultado': 'revResultado' }[t];
+          if (rv) { document.getElementById(rv).click(); return true; }
         }
         if (esperando) return true;
         if (tela || t === 'menu') {
@@ -1187,7 +1413,7 @@
           pendingAbandon = true; clearTimeout(abandonTimer);
           abandonTimer = setTimeout(pararAbandonoVoz, 20000);
           setFeedback('Confirmar abandono?', 'Diga “sim” para declarar derrota por abandono ou “não” para continuar.', 'warn');
-          speak('Você deseja abandonar a partida? Diga sim ou não.');
+          speak('Você deseja abandonar a partida? Diga sim ou não.', null, true);
           return true;
         }
         if (terminalLocked || game.game_over()) {
@@ -1240,7 +1466,7 @@
 
         const casas = extractSquares(tokens, txt), destino = casas[casas.length - 1];
         let promos = legal.filter(m => m.promotion && m.to === destino);
-        const peca = tokens.map(x => PIECE_MAP[x]).filter(x => x && x !== 'p' && x !== 'k').pop();
+        const peca = tokens.map(x => PIECE_MAP[x]).filter(x => x && x !== 'p').pop();
         if (promos.length && (!peca || /pe[aã]o|pi[aã]o|vira|igual|promov/.test(txt) || !legal.some(m => m.piece === peca && m.to === destino))) {
           if (casas.length > 1) promos = promos.filter(m => m.from === casas[0]);
           const escolha = promos.filter(m => m.promotion === (peca || 'q'));
@@ -1269,7 +1495,7 @@
         const squares = extractSquares(tokens, txt);
         if (prefersCapture && (attacker || targetPiece) && squares.length === 0) {
           const caps = legal.filter(m => Boolean(m.captured) && (!attacker || m.piece === attacker) && (!targetPiece || m.captured === targetPiece));
-          return { kind: 'MOVE', norm: `${attacker || ''}x${targetPiece || ''}`, prefersCapture: true, candidates: caps, hasAmbiguity: caps.length > 1, missingCapture: caps.length === 0, confidence };
+          return { kind: 'MOVE', norm: `${attacker || ''}x${targetPiece || ''}`, prefersCapture: true, candidates: caps, hasAmbiguity: caps.length > 1, missingCapture: caps.length === 0, needsCaptureDestination: true, confidence };
         }
 
         if (squares.length >= 2 && !prefersCapture) {
@@ -1299,9 +1525,9 @@
         return { kind: 'MOVE', norm: `${attacker ? attacker.toUpperCase() : ''}${prefersCapture ? 'x' : ''}${toSq || row}`, prefersCapture, candidates, hasAmbiguity: false, missingCapture, confidence };
       }
 
-      function speak(texto, cb) {
+      function speak(texto, cb, force = false) {
         const textoFala = String(texto || '').trim();
-        if (!document.getElementById('ttsToggle').checked || !textoFala || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+        if ((!force && !document.getElementById('ttsToggle').checked) || !textoFala || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
           if (cb) cb(); else maybeStartSTT();
           return;
         }
@@ -1314,9 +1540,9 @@
           if (vMasc) fala.voice = vMasc;
           fala.lang = 'pt-BR'; fala.rate = 1; fala.pitch = 0.88;
           fala.onend = () => { isSpeaking = false; if (cb) cb(); else maybeStartSTT(); };
-          fala.onerror = () => { isSpeaking = false; if (cb) cb(); else maybeStartSTT(); };
+          fala.onerror = (ev) => { isSpeaking = false; if (ev && ev.error && ev.error !== 'interrupted' && ev.error !== 'canceled') rfTelemetria('voz TTS falhou'); if (cb) cb(); else maybeStartSTT(); };
           window.speechSynthesis.speak(fala);
-        } catch (_) { isSpeaking = false; if (cb) cb(); else maybeStartSTT(); }
+        } catch (_) { isSpeaking = false; rfTelemetria('voz TTS falhou'); if (cb) cb(); else maybeStartSTT(); }
       }
 
       function setupSTT() {
@@ -1359,7 +1585,7 @@
         const mode = modeSel().value;
         const res = parseVoice(game, rawPhrase, mode, confidence);
         const candidatos = res.candidates && res.candidates.length ? res.candidates.map(m => m.san).join(',') : 'nenhum';
-        if (viaVoice) anotar(`CAMADA 2 — INTERPRETAÇÃO SAFÁRI CHESS | entrada="${rawPhrase}" | normalizado="${textoNormalizado}" | comando="${res.norm || '—'}" | candidatos=${candidatos} | captura=${Boolean(res.prefersCapture)} | ambiguidade=${Boolean(res.hasAmbiguity)} | sem_captura=${Boolean(res.missingCapture)} | FEN=${fenAntes}`);
+        if (viaVoice) anotar(`CAMADA 2 — INTERPRETAÇÃO SAFÁRI CHESS | entrada="${rawPhrase}" | normalizado="${textoNormalizado}" | comando="${res.norm || '—'}" | candidatos=${candidatos} | captura_solicitada=${Boolean(res.prefersCapture)} | captura_legal=${Boolean(res.candidates && res.candidates.some(m => Boolean(m.captured)))} | ambiguidade=${Boolean(res.hasAmbiguity)} | sem_captura=${Boolean(res.missingCapture)} | FEN=${fenAntes}`);
         const registrarResultado = (tipo) => {
           if (/SEM_CANDIDATOS|AMBIGUO|SEM_CAPTURA_LEGAL/.test(tipo) && viaVoice) {
             const classe = /AMBIGUO/.test(tipo) ? 'IMPRECISO' : 'IMPOSSIVEL';
@@ -1380,6 +1606,13 @@
           pendingMove = null; elConfirmBox.classList.remove('show');
           registrarResultado('CANCELADO');
           setFeedback('Cancelado', 'Lance descartado.', 'warn'); document.getElementById('dbgDecision').textContent = 'CANCELADO'; if (viaVoice) playBeep('err'); return;
+        }
+        if (res.needsCaptureDestination) {
+          registrarResultado('CAPTURA_SEM_DESTINO — aguardando destino explícito');
+          playBeep('err');
+          setFeedback('Informe a casa de destino', 'No padrão de campeonato, diga a peça, a captura e a casa de destino.', 'warn');
+          document.getElementById('dbgDecision').textContent = 'CAPTURA_SEM_DESTINO';
+          return;
         }
         if (res.missingCapture) {
           registrarResultado('SEM_CAPTURA_LEGAL'); playBeep('err');
@@ -1594,9 +1827,9 @@
       document.getElementById('revResultado').addEventListener('click', () => { sairRevisor(); telaResultado(); });
 
       const DONOS = {
-        claude: ["abrirPopupAbandono", "abrirRevisor", "acaoTela", "anotar", "applyIncrement", "atualizarEstrelasUI", "atualizarTempoFlag", "baixarRegistro", "comandoTelaVoz", "continuarTreino", "escada", "escolherNivel", "fechar", "fmtClock", "incrementoAtual", "limparPendencias", "log", "med", "menu", "mostrar", "mostrarErros", "mostrarNivel", "mostrarPosFim", "onSquareClick", "pararAbandonoVoz", "partida", "registrarResultadoOficial", "renderBoard", "renderClocks", "renderRevisor", "resultado", "revIrPara", "revParar", "revPlay", "sairRevisor", "startClock", "stopClock", "telaResultado", "tempoAcabou", "verErros"],
+        claude: ["partidaEmAndamento", "pedirSairMenu", "rfAnaliseMsg", "analisarPosicao", "avaliacaoBranca", "classificarAnalise", "graficoAvaliacao", "chanceVitoria", "eUmSacrificio", "montarCorpoAnalise", "atualizarCorpoAnalise", "mostrarTelaAnalise", "iniciarAnalise", "abrirPopupAbandono", "abrirRevisor", "acaoTela", "anotar", "applyIncrement", "atualizarEstrelasUI", "atualizarTempoFlag", "baixarRegistro", "comandoTelaVoz", "continuarTreino", "escada", "escolherNivel", "fechar", "fmtClock", "incrementoAtual", "limparPendencias", "log", "med", "menu", "mostrar", "mostrarErros", "mostrarNivel", "mostrarPosFim", "onSquareClick", "pararAbandonoVoz", "partida", "registrarResultadoOficial", "renderBoard", "renderClocks", "renderRevisor", "resultado", "revIrPara", "revParar", "revPlay", "sairRevisor", "startClock", "stopClock", "telaResultado", "tempoAcabou", "verErros"],
         chatgpt: ["normalizePT", "extractSquares", "parseVoice", "speak", "setupSTT", "maybeStartSTT", "stopSTT", "falado", "comandoDeVoz", "handleCommand"],
-        gemini: ["pieceSVG", "setMicUI", "setFeedback", "resolverLogoSrc", "logoRF", "isAndroidUA", "liberarMicOrb", "prepararAnalyserOrb", "lerNivelMicOrb", "iniciarOrbLeve", "pararOrbLeve", "escolherVozMasculinaPT", "rugidoSintetizado", "rugidoLeao"],
+        gemini: ["rfTelemetria", "frame", "pieceSVG", "setMicUI", "setFeedback", "resolverLogoSrc", "logoRF", "isAndroidUA", "liberarMicOrb", "prepararAnalyserOrb", "lerNivelMicOrb", "iniciarOrbLeve", "pararOrbLeve", "escolherVozMasculinaPT", "rugidoSintetizado", "rugidoLeao", "playBeep", "unlockAudio", "montarLogo"],
         deepseek: ["jogarAdversario", "lanceAleatorio", "scheduleAI", "finishPlayerMove", "avisarFim"],
         kimi: []
       };
@@ -1620,7 +1853,7 @@
         { cmd: 'rock pequeno', fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', expect: 'O-O' },
         { cmd: 'rei rock pequeno', fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', expect: 'O-O' },
         { cmd: 'ou ou', fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', expect: 'O-O' },
-        { cmd: 'bispo toma bispo', fen: 'r1bqk2r/pppp1ppp/2n2n2/4p3/1bB1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 4 4', expect: 'Bxb4' },
+        { cmd: 'bispo toma bispo', fen: 'r1bqk2r/pppp1ppp/2n2n2/4p3/1bB1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 4 4', expect: 'CAPTURA_SEM_DESTINO' },
         { cmd: 'torre versus d1', fen: null, expect: 'SEM_CAPTURA' }
       ];
 
@@ -1707,9 +1940,21 @@
           CASOS_VOZ.forEach(tc => {
             const c = tc.fen ? new ChessCtor(tc.fen) : new ChessCtor();
             const r = parseVoice(c, tc.cmd, 'continuo', 0.96);
-            const got = r.missingCapture ? 'SEM_CAPTURA' : (r.candidates && r.candidates[0] ? r.candidates[0].san : 'NONE');
+            const got = r.needsCaptureDestination ? 'CAPTURA_SEM_DESTINO' : r.missingCapture ? 'SEM_CAPTURA' : (r.candidates && r.candidates[0] ? r.candidates[0].san : 'NONE');
             afirma(got === tc.expect, `${tc.cmd} -> ${got} (esperado ${tc.expect})`);
           });
+        } },
+        { nome: 'Movimentos do rei por voz', fn: async () => {
+          const c = new ChessCtor('4k3/8/8/8/8/8/8/4K3 w - - 0 1');
+          const a = parseVoice(c, 'rei f2', 'continuo', 0.96);
+          afirma(a.candidates.length === 1 && a.candidates[0].san === 'Kf2', 'rei f2 não foi interpretado como Kf2');
+          const b = parseVoice(c, 'rei e1 para f2', 'continuo', 0.96);
+          afirma(b.candidates.length === 1 && b.candidates[0].san === 'Kf2', 'origem e destino do rei não foram interpretados');
+        } },
+        { nome: 'Captura sem destino permanece bloqueada', fn: async () => {
+          const c = new ChessCtor('r1bqk2r/pppp1ppp/2n2n2/4p3/1bB1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 4 4');
+          const r = parseVoice(c, 'bispo toma bispo', 'continuo', 0.96);
+          afirma(r.needsCaptureDestination === true, 'atalho genérico de captura não foi bloqueado');
         } },
         { nome: 'Escopo: toda função tem IA dona', fn: async () => {
           const fonte = [...document.scripts].map(s => s.textContent).join('\n');
@@ -1753,9 +1998,10 @@
 
       (function montarLogo() {
         const hl = document.getElementById('rfHeaderLogo');
-        if (hl) hl.innerHTML = logoRF(44);
-        const be = document.getElementById('rfBoardEmblem');
-        if (be) be.innerHTML = `${logoRF(52)}<div class="rf-board-emblem-copy"><strong>Rei Falante</strong><small>Safári do Xadrez • Voz PT-BR</small></div>`;
+        if (hl) {
+          hl.innerHTML = logoRF(44);
+          hl.onclick = () => { playBeep('ok'); pedirSairMenu(); };
+        }
         const h = document.getElementById('botNome');
         if (h && !document.getElementById('headerLogo')) {
           const s = document.createElement('span'); s.id = 'headerLogo'; s.className = 'brand-badge'; s.setAttribute('aria-hidden', 'true');
