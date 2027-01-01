@@ -488,6 +488,7 @@
       let whiteSec = 600, blackSec = 600, clockInterval = null;
       let tempoExcedido = false, tempoExcedidoLado = null, tempoExcedidoPerdeu = false;
       let revisorAtivo = false, revisorLances = [], revisorPos = 0, revisorTimer = null;
+      let pendingTreinoTempo = false, treinoTempoTimer = null, temposLances = [], lastLanceAt = null;
       let pendingMenu = false, menuTimer = null, analiseToken = 0, analiseEsperando = null, analiseUltimo = null, motorAnaliseOuvido = false;
 
       const MODE_CLOCKS = { continuo: 300, seletivo: 600, sempre: 900, treino: 600 };
@@ -660,7 +661,7 @@
           .replace(/\b(bispa|bispu|bispo)\b/g, 'bispo')
           .replace(/\b(dama|rainha)\b/g, 'dama')
           .replace(/\b(rey|rei)\b/g, 'rei')
-          .replace(/\b(piao|pioes|peao|peoes|peaozinho|pião)\b/g, 'peao')
+          .replace(/\b(piao|pioes|peao|peoes|peaozinho|pião|tiao|tião)\b/g, 'peao')
           .replace(/\b(versus|versos|vs|contra)\b/g, 'toma')
           .replace(/\b(comeu|come|capturou|captura|capturar|pegou|pega|matou|mata)\b/g, 'toma')
           .replace(/\b(ate|para|pra|em|na|no)\b/g, ' ')
@@ -707,7 +708,7 @@
       function tempoAcabou() {
         if (tempoExcedido) return;
         tempoExcedido = true;
-        stopClock(); clearTimeout(aiTimer);
+        stopClock(); clearTimeout(aiTimer); clearTimeout(reserva); terminalLocked = true;
         tempoExcedidoLado = whiteSec === 0 ? 'w' : 'b';
         tempoExcedidoPerdeu = (myColor === 'w' ? whiteSec : blackSec) === 0;
         registrarResultadoOficial(tempoExcedidoPerdeu ? 'derrota' : 'vitoria', tempoExcedidoPerdeu ? 'jogador' : 'bot');
@@ -715,12 +716,14 @@
           ? 'Você perdeu no tempo (0★). Pode continuar apenas para treino.'
           : 'O computador estourou o tempo. Vitória registrada (1★). Continue para treino se quiser.', 'warn');
         speak(tempoExcedidoPerdeu
-          ? 'Tempo excedido. Você perdeu no tempo. Pode continuar apenas para treino.'
-          : 'O computador estourou o tempo. Vitória registrada.');
+          ? 'Tempo excedido. Você perdeu no tempo. Deseja continuar treinando a partir daqui? Diga sim ou não.'
+          : 'O computador estourou o tempo. Vitória registrada. Deseja continuar treinando a partir daqui? Diga sim ou não.');
         atualizarTempoFlag();
+        pendingTreinoTempo = true; clearTimeout(treinoTempoTimer);
+        treinoTempoTimer = setTimeout(() => { pendingTreinoTempo = false; }, 30000);
+        setTimeout(() => mostrarPosFim(tempoExcedidoPerdeu ? 'Você perdeu no tempo (0★)' : 'O computador perdeu no tempo (1★)'), 1500);
         renderClocks();
         renderBoard();
-        if (!game.game_over() && document.getElementById('aiToggle').checked && game.turn() !== myColor) scheduleAI();
       }
 
       function falado(m) {
@@ -1143,8 +1146,26 @@
         return true;
       }
 
+      function mostrarFimTreino(res) {
+        const titulo = game.in_checkmate() ? 'Xeque-mate!' : 'Fim da partida (treino)';
+        const quem = res === 'v' ? 'Você venceu no treino.' : res === 'd' ? 'O computador venceu no treino.' : 'Empate no treino.';
+        const pop = document.createElement('div');
+        pop.setAttribute('role', 'alert');
+        pop.style.cssText = 'position:fixed;top:32%;left:8%;right:8%;z-index:102;padding:22px 16px;border-radius:16px;background:rgba(20,21,19,.96);color:#f5f4f0;border:2px solid #eab308;text-align:center;font:800 1.4rem Cinzel,serif';
+        pop.innerHTML = `${titulo}<br><small style="color:#eab308">${quem}</small>`;
+        document.body.appendChild(pop);
+        setTimeout(() => pop.remove(), 2500);
+        setFeedback(titulo, quem + ' Diga "nova partida" para recomeçar ou "rever partida".', 'warn');
+        speak(`${titulo} ${quem}`);
+      }
+      function gravarTempoLance() {
+        const agora = Date.now();
+        const idx = game.history().length - 1;
+        temposLances[idx] = lastLanceAt ? Math.round((agora - lastLanceAt) / 1000) : null;
+        lastLanceAt = agora;
+      }
       function resultado(res, motivoEspecial = '') {
-        if (contado) return;
+        if (contado) { if (game.game_over()) mostrarFimTreino(res); return; }
         const tipo = res === 'v' ? 'vitoria' : res === 'd' ? 'derrota' : 'empate';
         terminalLocked = true; pararAbandonoVoz();
         clearTimeout(aiTimer); stopClock(); clearTimeout(reserva);
@@ -1349,6 +1370,13 @@
         const atual = revisorPos > 0 ? revisorLances[revisorPos - 1] : null;
         lastMove = atual ? { from: atual.from, to: atual.to } : null;
         renderBoard(rev);
+        const tc = atual ? temposLances[revisorPos - 1] : null;
+        const cwEl = document.getElementById('clockWhite'), cbEl = document.getElementById('clockBlack');
+        const tempoTxt = tc == null ? '--:--' : fmtClock(tc);
+        if (!atual) { cwEl.textContent = '--:--'; cbEl.textContent = '--:--'; }
+        else if (atual.color === myColor) { cwEl.textContent = tempoTxt; cbEl.textContent = '--:--'; }
+        else { cbEl.textContent = tempoTxt; cwEl.textContent = '--:--'; }
+        cwEl.classList.remove('active'); cbEl.classList.remove('active');
       }
       function revIrPara(pos) {
         revisorPos = Math.max(0, Math.min(revisorLances.length, pos));
@@ -1376,6 +1404,11 @@
 
       function comandoDeVoz(raw, viaVoice = false) {
         const t = normalizePT(raw);
+        if (pendingTreinoTempo) {
+          pendingTreinoTempo = false; clearTimeout(treinoTempoTimer);
+          if (/^sim$/.test(t) || /^continuar( treino)?$/.test(t)) { continuarTreino(); speak('Treino retomado a partir deste ponto.'); return true; }
+          if (/^nao$/.test(t)) { speak('Partida encerrada.'); return true; }
+        }
         if (pendingMenu) {
           if (/^sim$/.test(t)) {
             pendingMenu = false; clearTimeout(menuTimer);
@@ -1599,7 +1632,7 @@
 
         if (res.kind === 'CONFIRM' && pendingMove) {
           const mv = game.move(pendingMove.san); pendingMove = null; elConfirmBox.classList.remove('show');
-          registrarResultado(mv ? 'CONFIRMADO ' + mv.san : 'CONFIRMACAO_SEM_LANCE');
+          registrarResultado(mv ? 'CONFIRMADO ' + mv.san + ` | capturaFalada=${Boolean(res.prefersCapture)} | capturaExecutada=${Boolean(mv && mv.captured)}` : 'CONFIRMACAO_SEM_LANCE');
           if (mv) finishPlayerMove(mv, 'Confirmado'); return;
         }
         if (res.kind === 'CANCEL' && pendingMove) {
@@ -1643,7 +1676,7 @@
           document.getElementById('dbgDecision').textContent = 'CONFIRMAR'; setFeedback(`Confirmar: ${primary.san}`, `De "${rawPhrase}" — diga "confirmar" ou "cancelar".`, 'warn'); speak(`Confirmar ${falado(primary)}?`);
         } else {
           const mv = game.move(primary.san);
-          registrarResultado(mv ? 'EXECUTADO ' + mv.san : 'FALHA_AO_EXECUTAR ' + primary.san);
+          registrarResultado(mv ? 'EXECUTADO ' + mv.san + ` | capturaFalada=${Boolean(res.prefersCapture)} | capturaExecutada=${Boolean(mv && mv.captured)}` : 'FALHA_AO_EXECUTAR ' + primary.san);
           if (mv) finishPlayerMove(mv, 'Voz PT-BR');
         }
       }
@@ -1656,6 +1689,7 @@
         if (source === 'Toque') playBeep('ok');
         lastMove = { from: mv.from, to: mv.to };
         applyIncrement();
+        gravarTempoLance();
         renderBoard();
         if (!relogioIniciado && !semRelogio && !tempoExcedido) startClock();
         document.getElementById('dbgDecision').textContent = `EXEC (${mv.san})`; setFeedback(`Executado: ${mv.san}`, `Fonte: ${source}`, '');
@@ -1723,6 +1757,7 @@
         if (mv) {
           lastMove = { from: mv.from, to: mv.to };
           applyIncrement();
+          gravarTempoLance();
           renderBoard();
           if (!relogioIniciado && !semRelogio && !tempoExcedido) startClock();
           log(`BOT: ${mv.san}`); avisarFim();
@@ -1783,6 +1818,7 @@
 
       document.getElementById('resetBtn').addEventListener('click', () => {
         clearTimeout(aiTimer); clearTimeout(reserva); stopClock();
+        temposLances = []; lastLanceAt = Date.now();
         semRelogio = false; relogioIniciado = false;
         tempoExcedido = false; tempoExcedidoLado = null; tempoExcedidoPerdeu = false;
         erros = 0; errosLista = []; mostrarErros();
@@ -1827,7 +1863,7 @@
       document.getElementById('revResultado').addEventListener('click', () => { sairRevisor(); telaResultado(); });
 
       const DONOS = {
-        claude: ["partidaEmAndamento", "pedirSairMenu", "rfAnaliseMsg", "analisarPosicao", "avaliacaoBranca", "classificarAnalise", "graficoAvaliacao", "chanceVitoria", "eUmSacrificio", "montarCorpoAnalise", "atualizarCorpoAnalise", "mostrarTelaAnalise", "iniciarAnalise", "abrirPopupAbandono", "abrirRevisor", "acaoTela", "anotar", "applyIncrement", "atualizarEstrelasUI", "atualizarTempoFlag", "baixarRegistro", "comandoTelaVoz", "continuarTreino", "escada", "escolherNivel", "fechar", "fmtClock", "incrementoAtual", "limparPendencias", "log", "med", "menu", "mostrar", "mostrarErros", "mostrarNivel", "mostrarPosFim", "onSquareClick", "pararAbandonoVoz", "partida", "registrarResultadoOficial", "renderBoard", "renderClocks", "renderRevisor", "resultado", "revIrPara", "revParar", "revPlay", "sairRevisor", "startClock", "stopClock", "telaResultado", "tempoAcabou", "verErros"],
+        claude: ["partidaEmAndamento", "pedirSairMenu", "rfAnaliseMsg", "analisarPosicao", "avaliacaoBranca", "classificarAnalise", "graficoAvaliacao", "chanceVitoria", "mostrarFimTreino", "gravarTempoLance", "eUmSacrificio", "montarCorpoAnalise", "atualizarCorpoAnalise", "mostrarTelaAnalise", "iniciarAnalise", "abrirPopupAbandono", "abrirRevisor", "acaoTela", "anotar", "applyIncrement", "atualizarEstrelasUI", "atualizarTempoFlag", "baixarRegistro", "comandoTelaVoz", "continuarTreino", "escada", "escolherNivel", "fechar", "fmtClock", "incrementoAtual", "limparPendencias", "log", "med", "menu", "mostrar", "mostrarErros", "mostrarNivel", "mostrarPosFim", "onSquareClick", "pararAbandonoVoz", "partida", "registrarResultadoOficial", "renderBoard", "renderClocks", "renderRevisor", "resultado", "revIrPara", "revParar", "revPlay", "sairRevisor", "startClock", "stopClock", "telaResultado", "tempoAcabou", "verErros"],
         chatgpt: ["normalizePT", "extractSquares", "parseVoice", "speak", "setupSTT", "maybeStartSTT", "stopSTT", "falado", "comandoDeVoz", "handleCommand"],
         gemini: ["rfTelemetria", "frame", "pieceSVG", "setMicUI", "setFeedback", "resolverLogoSrc", "logoRF", "isAndroidUA", "liberarMicOrb", "prepararAnalyserOrb", "lerNivelMicOrb", "iniciarOrbLeve", "pararOrbLeve", "escolherVozMasculinaPT", "rugidoSintetizado", "rugidoLeao", "playBeep", "unlockAudio", "montarLogo"],
         deepseek: ["jogarAdversario", "lanceAleatorio", "scheduleAI", "finishPlayerMove", "avisarFim"],
