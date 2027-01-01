@@ -1008,7 +1008,7 @@
         const estrelasSalvas = salvo ? Math.max(0, Number(salvo.estrelas) || 0) : 0;
         const cards = [1, 2, 3, 4, 5].map((n) => {
           const isAtual = n === atual;
-          const estrelas = n < atual ? '★★★☆' : (isAtual ? '★'.repeat(Math.min(4, Math.max(1, Math.round(estrelasSalvas)))) + '☆'.repeat(Math.max(0, 4 - Math.min(4, Math.max(1, Math.round(estrelasSalvas))))) : '☆☆☆☆');
+          const estrelas = n < atual ? '★★★★' : (isAtual ? '★'.repeat(Math.min(4, Math.max(1, Math.round(estrelasSalvas)))) + '☆'.repeat(Math.max(0, 4 - Math.min(4, Math.max(1, Math.round(estrelasSalvas))))) : '☆☆☆☆');
           const badge = isAtual ? '<span class="safari-badge on">Em curso</span>' : `<span class="safari-badge">Nível ${n}</span>`;
           return `
             <button type="button" class="safari-card${isAtual ? ' atual' : ''}" data-cmd="nivel:${n}">
@@ -1271,37 +1271,53 @@
         const precisao = (arr) => arr.length ? (arr.reduce((x, y) => x + y, 0) / arr.length).toFixed(1) : null;
         return { marcas, precisaoW: precisao(acc.w), precisaoB: precisao(acc.b) };
       }
-      function graficoAvaliacao(ev) {
-        const W = 320, H = 110, n = Math.max(1, ev.length - 1);
-        const pts = ev.map((v, i) => v == null ? null : `${(i / n * W).toFixed(1)},${(H - chanceVitoria(v) / 100 * H).toFixed(1)}`).filter(Boolean);
-        return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gráfico de chance de vitória"><rect width="${W}" height="${H}" fill="#121512"/><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="#363c32"/><polyline fill="none" stroke="#eab308" stroke-width="2" points="${pts.join(' ')}"/></svg>`;
+      function graficoAvaliacao(ev, cls) {
+        const W = 340, H = 120, n = Math.max(1, ev.length - 1);
+        const xy = (i, v) => [(i / n * W).toFixed(1), (H - chanceVitoria(v) / 100 * H).toFixed(1)];
+        const pts = ev.map((v, i) => v == null ? null : xy(i, v)).filter(Boolean);
+        const linha = pts.map(p => p.join(',')).join(' ');
+        const area = pts.length ? `0,${H} ${linha} ${W},${H}` : '';
+        const cores = { 'Brilhante !!': '#1bcdb1', 'Excelente !': '#7c9fc4', 'Imprecisão ?!': '#f0a050', 'Erro ?': '#ea7a2c', 'Erro grave ??': '#e0463a' };
+        const bolas = cls.map((c, i) => {
+          if (!c || !cores[c] || ev[i + 1] == null) return '';
+          const [x, y] = xy(i + 1, ev[i + 1]);
+          return `<circle cx="${x}" cy="${y}" r="4.5" fill="${cores[c]}" stroke="#222" stroke-width="1"/>`;
+        }).join('');
+        return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gráfico de chance de vitória"><rect width="${W}" height="${H}" fill="#3a3632"/><polygon points="${area}" fill="#efefef"/><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="#9a958e" stroke-width="1"/><polyline fill="none" stroke="#bdbdbd" stroke-width="1.5" points="${linha}"/>${bolas}</svg>`;
       }
       function montarCorpoAnalise() {
         const d = analiseDados;
         if (!d) return '<p>Sem dados de análise.</p>';
-        if (!d.pronto) return `<p id="rfAnaliseProg">Analisando posição ${Math.min(d.feitas + 1, d.total)} de ${d.total}…</p><p style="font-size:0.78rem">Você pode começar a revisão enquanto isso.</p>`;
+        if (!d.pronto) return `<p id="rfAnaliseProg">Analisando posição ${Math.min(d.feitas + 1, d.total)} de ${d.total}…</p><p style="font-size:0.8rem">Você pode começar a revisão enquanto isso.</p>`;
         const valid = d.ev.filter(v => v != null).length;
         if (!valid) return '<p>Análise indisponível: o motor não respondeu nesta partida.</p>';
         const r = classificarAnalise(d.lances, d.fens, d.ev, d.best);
-        const meu = myColor, outro = myColor === 'w' ? 'b' : 'w';
-        const meuP = meu === 'w' ? r.precisaoW : r.precisaoB, outroP = outro === 'w' ? r.precisaoW : r.precisaoB;
+        const eu = myColor, bot = myColor === 'w' ? 'b' : 'w';
+        const pEu = eu === 'w' ? r.precisaoW : r.precisaoB, pBot = bot === 'w' ? r.precisaoW : r.precisaoB;
         const cont = (cor) => { const o = {}; r.marcas.filter(x => x.cor === cor && x.cls).forEach(x => { o[x.cls] = (o[x.cls] || 0) + 1; }); return o; };
-        const cm = cont(meu), co = cont(outro);
-        const ordem = ['Brilhante !!', 'Melhor ★', 'Excelente !', 'Bom', 'Imprecisão ?!', 'Erro ?', 'Erro grave ??'];
-        const linhas = ordem.map(k => `<div class="nivel" style="display:flex;justify-content:space-between"><span>${k}</span><span>${cm[k] || 0} • ${co[k] || 0}</span></div>`).join('');
-        const notaveis = r.marcas.map((x, i) => ({ x, n: Math.floor(i / 2) + 1 })).filter(o => ['Brilhante !!', 'Erro ?', 'Erro grave ??', 'Imprecisão ?!'].includes(o.x.cls))
-          .map(o => `${o.n}. ${o.x.san} ${o.x.cls}`).join(' • ') || 'Nenhum lance notável.';
-        return `<div class="nivel" style="display:flex;justify-content:space-around;text-align:center"><div><small>Você</small><div>${meuP}%</div></div><div><small>Computador</small><div>${outroP}%</div></div></div>`
-          + `<p style="font-size:0.8rem">Chance de vitória das brancas</p>${graficoAvaliacao(d.ev)}`
-          + `<div style="text-align:left;margin:10px 0"><small>Classificação (você • computador)</small>${linhas}</div>`
-          + `<div style="text-align:left;font-size:0.82rem">Destaques: ${notaveis}</div>`
-          + `<p style="font-size:0.75rem">Escala de chance de vitória (Lichess). Profundidade limitada pelo tempo do celular.</p>`;
+        const ce = cont(eu), cb = cont(bot);
+        const linhas = [['Brilhante !!', '‼'], ['Melhor ★', '★'], ['Excelente !', '!'], ['Bom', '👍'], ['Imprecisão ?!', '?!'], ['Erro ?', '?'], ['Erro grave ??', '??']]
+          .map(([k, ic]) => `<div class="rf-an-row"><span class="rf-an-k">${k}</span><span class="rf-an-v">${ce[k] || 0}</span><span class="rf-an-ic">${ic}</span><span class="rf-an-v dim">${cb[k] || 0}</span></div>`).join('');
+        const nota = parseFloat(pEu);
+        const msg = nota >= 90 ? 'Partida excelente. Sua precisão foi muito alta.' : nota >= 80 ? 'Boa partida. Poucos lances fracos.' : nota >= 70 ? 'Você lutou bem nessa partida. Vale revisar os erros.' : 'Partida difícil. Revise os erros graves para evoluir.';
+        return `<div class="rf-an-coach"><div class="rf-an-av">🧔</div><div class="rf-an-bub">${msg}</div></div>`
+          + `<div class="rf-an-card">${graficoAvaliacao(d.ev, r.marcas.map(x => x.cls))}</div>`
+          + `<div class="rf-an-names"><span>Você</span><span>Computador</span></div>`
+          + `<div class="rf-an-prec"><div class="rf-an-pbox">${pEu}%</div><div class="rf-an-pbox dim">${pBot}%</div></div>`
+          + `<div class="rf-an-row"><span class="rf-an-k">Precisão</span><span></span><span></span><span></span></div>`
+          + linhas
+          + `<p class="rf-an-foot">Chance de vitória por lance (escala Lichess). Profundidade limitada pelo tempo do celular.</p>`;
       }
       function atualizarCorpoAnalise() {
         if (estadoTela !== 'analise' || !tela) return;
         const inner = tela.querySelector('.tela-inner');
         if (!inner) return;
-        inner.innerHTML = `<div class="rf-inner-logo">${logoRF(76)}</div><h2>📊 Análise da partida</h2><p>${ultimoResultado}</p>${montarCorpoAnalise()}`;
+        if (!document.getElementById('rfAnStyle')) {
+          const st = document.createElement('style'); st.id = 'rfAnStyle';
+          st.textContent = '.rf-an-coach{display:flex;gap:10px;align-items:center;margin:8px 0}.rf-an-av{font-size:2.2rem}.rf-an-bub{background:#fff;color:#222;border-radius:14px;padding:10px 12px;text-align:left;font-size:0.9rem;flex:1}.rf-an-card{background:#3a3632;border-radius:12px;padding:6px;margin:8px 0}.rf-an-names,.rf-an-prec{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;margin-top:6px}.rf-an-pbox{background:#f2f2f2;color:#111;border-radius:10px;padding:8px;font-weight:800;font-size:1.3rem}.rf-an-pbox.dim{background:#4a4642;color:#eee}.rf-an-row{display:grid;grid-template-columns:1fr 60px 40px 60px;align-items:center;padding:8px 0;border-bottom:1px solid #3a3632;font-weight:700}.rf-an-k{text-align:left}.rf-an-v{text-align:center;color:#9ad17a}.rf-an-v.dim{color:#9ad17a}.rf-an-ic{text-align:center}.rf-an-foot{font-size:0.72rem;color:#aaa;margin-top:10px}';
+          document.head.appendChild(st);
+        }
+        inner.innerHTML = `<h2>📊 Revisão da Partida</h2><p style="font-size:0.85rem">${ultimoResultado}</p>${montarCorpoAnalise()}`;
         const bRev = document.createElement('button'); bRev.className = 'cta-primary'; bRev.textContent = '▶ Começar a Revisão'; bRev.onclick = () => acaoTela('revisar');
         inner.appendChild(bRev);
         if (analiseDados && analiseDados.pronto && !analiseDados.semMotor) {
