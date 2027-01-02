@@ -1,10 +1,9 @@
-Segue o DIARIO.txt acumulativo final de 31/12/2026, com tudo que registramos hoje, incluindo a implantação do Gemini.
 
----
 
 REI FALANTE - DIÁRIO
 
 Data: 2026-12-31
+
 IA: ChatGPT
 Foco do turno: Observações do teste de voz e requisitos para a próxima atualização.
 O que mudou:
@@ -21,6 +20,7 @@ O que mudou:
 · Testar todas essas situações.
 
 Data: 2026-12-31
+
 IA: Gemini
 Foco do turno: Publicação do tema visual Savana Noturna, padrão de design e implantação do brasão/logomarca (index_10.html).
 O que mudou:
@@ -42,6 +42,7 @@ O que mudou:
 · Avaliar e definir a próxima tarefa: ativar recursos inativos ou avançar na API do Lichess.
 
 Data: 2026-12-31
+
 IA: Claude
 Foco do turno: Integração do layout Gemini (Savana Noturna) sobre a base ChatGPT (voz).
 O que mudou:
@@ -54,6 +55,7 @@ O que mudou:
 · Teste no celular: microfone, bipes, confirmação falada de abandono.
 
 Data: 2026-12-31
+
 IA: DeepSeek
 Foco do turno: Organização do diário e das tarefas do dia.
 O que mudou:
@@ -73,72 +75,8 @@ O que mudou:
 · Implantar novos recursos.
 · Kimi: missões históricas (ainda não iniciadas).
 
-Segue o DIARIO.txt acumulativo final de 31/12/2026, 
-
----
-
-REI FALANTE - DIÁRIO
-
-Data: 2026-12-31
-IA: ChatGPT
-Foco do turno: Observações do teste de voz e requisitos para a próxima atualização.
-O que mudou:
-
-· Registro de observações: melhora parcial na voz; dúvida se o HTML testado era o mais recente; erros de voz ficam para a próxima remessa.
-· Novos requisitos registrados: confirmação falada para abandonar; permanência na tela após xeque-mate com lances em SAN abaixo do tabuleiro; revisão/reprodução da partida (voltar, avançar, Play, pausar).
-· Nenhuma alteração no código nesta operação.
-  O que falta:
-· Verificar se o HTML usado no teste era a versão mais recente.
-· Analisar os novos erros de interpretação de voz na próxima remessa.
-· Implementar a confirmação falada de abandono.
-· Ajustar o comportamento da tela após o xeque-mate e exibir lances em SAN.
-· Conferir o revisor existente (navegação para trás e Play).
-· Testar todas essas situações.
-
-Data: 2026-12-31
-IA: Gemini
-Foco do turno: Publicação do tema visual Savana Noturna e padrão de design.
-O que mudou:
-
-· Publicado o tema Savana Noturna (4 telas principais), paleta escura/oliva, bordas douradas, tipografia Cinzel/Outfit/monoespaçada, fidelidade às imagens de referência.
-· Inclusão de botões/ícones de recursos futuros apenas no plano visual/estrutural (inativos): Expedições, Ajustes, Conquistas.
-· Preservados: lógica (chess.js/Stockfish), voz PT-BR, relógios/incrementos, registro de erros, DONOS, suíte de 12 testes, ../selo.js, localStorage com location.pathname.
-· Registrado o estado atual das telas: menu/Safári, tabuleiro e relógios, balão de confirmação, tela de fim de jogo e erros de voz.
-  O que falta:
-· Aguardar novas imagens de referência para ajustar telas específicas.
-· Avaliar e definir a próxima tarefa: ativar recursos inativos ou avançar na API do Lichess.
-
-Data: 2026-12-31
-IA: Claude
-Foco do turno: Integração do layout Gemini (Savana Noturna) sobre a base ChatGPT (voz).
-O que mudou:
-
-· Lógica, voz, relógios, erros, DONOS, 12 testes, ../selo.js e localStorage (location.pathname) preservados.
-· Trocados pelo layout Gemini: mostrar, menu, telaResultado e modal de confirmação (com peça e ✕).
-· Botões inativos (Expedições/Ajustes/Conquistas) removidos: o Gemini não os tem.
-  O que falta:
-· Pendência: playBeep, unlockAudio e montarLogo sem dona no DONOS (já ocorria na base GPT).
-· Teste no celular: microfone, bipes, confirmação falada de abandono.
-
-Data: 2026-12-31
-IA: DeepSeek
-Foco do turno: Organização do diário e das tarefas do dia.
-O que mudou:
-
-· Tarefa do Claude montada e enviada para integração do layout Gemini sobre a base ChatGPT.
-· Registradas as entregas do ChatGPT, Gemini e Claude do dia.
-  O que falta (para 01/01/2027):
-· Testar no celular o consolidado: microfone, bipes e confirmação falada de abandono.
-· Decidir dono de playBeep, unlockAudio e montarLogo no DONOS.
-· Decidir se os botões inativos (Expedições/Ajustes/Conquistas) voltam.
-· Novos testes de voz e instruções ao ChatGPT.
-· Novos ajustes de layout.
-· Implantar novos recursos.
-· Kimi: missões históricas (ainda não iniciadas).
-
-REI FALANTE - DIÁRIO
-
 Data: 2026-12-29
+
 IA: DeepSeek
 Foco do turno: Organização do diário, tarefas de voz e visual, e registro das entregas do dia.
 O que mudou:
@@ -156,6 +94,7 @@ O que mudou:
 · Kimi: missões históricas (ainda não iniciadas).
 
 Data: 2026-12-29
+
 IA: Gemini
 Foco do turno: Revisar e melhorar o visual do jogo (tema escuro, peças SVG, cores, avisos visuais e feedback), sem poluição no tabuleiro.
 O que mudou:
@@ -170,6 +109,7 @@ O que mudou:
 · Conferir na integração os bipes e a confirmação por voz com a parte de voz do ChatGPT.
 
 Data: 2026-12-29
+
 IA: ChatGPT
 Foco do turno: Correção de erros de reconhecimento de voz a partir de log real de partidas.
 O que mudou:
@@ -184,6 +124,7 @@ O que mudou:
 · Entregar bloco do DIARIO.txt no formato do projeto.
 
 Data: 2026-12-29
+
 IA: Claude
 Foco do turno: Integração da entrega visual do Gemini ao index.html consolidado, sem quebrar telas, relógio, pontuação, revisor, testes, motores e voz.
 O que mudou:
@@ -202,3 +143,40 @@ O que mudou:
 · Integrar a parte de voz do ChatGPT (arquivo chega amanhã) e conferir a confirmação por voz e o bipe na dúvida.
 · Testar no celular: medalhas, bipes, diagnóstico e rodar os testes.
 · Kimi: missões históricas (ainda não iniciadas).
+
+Data: 2027-01-02
+
+IA: ChatGPT
+Foco do turno: Análise dos registros de testes.
+O que mudou:
+
+· Análise concluída dos logs ("registro-xadrez (9).txt"), sem alteração de código nesta etapa.
+· Movimentos do rei: "Rei F7" → Kf7 reconhecido; outras tentativas com problemas ("Rei essas"); não há evidência de falta de suporte ao rei — precisa separar falha de reconhecimento de falha de interpretação.
+· Capturas: reconhecidas com destino explícito; capturas genéricas sem destino rejeitadas (padrão de campeonato); registros em que a captura ocorreu mas a flag não deixou claro.
+· Ambiguidades: situações com mais de uma peça capaz de chegar à mesma casa; o sistema precisa pedir esclarecimento quando não houver origem única.
+· Encerramento: bloqueio de comandos após o fim funcionou ("continuar" e novos movimentos bloqueados); falta comprovar o fluxo completo de abandono por voz (pergunta, confirmação, cancelamento).
+  O que falta:
+· Investigar e testar os movimentos do rei.
+· Revisar os registros de captura e suas flags (captura solicitada x legal disponível x efetivamente executada).
+· Testar ambiguidades de cavalos e torres.
+· Testar abandono por voz com confirmação e cancelamento.
+· Verificar a preservação do histórico e a revisão da partida após o encerramento.
+· Realizar testes finais no navegador e registrar os resultados.
+
+Data: 2027-01-03
+
+IA: Claude
+Foco do turno: Tela de análise como ambiente de estudo.
+O que mudou:
+
+· Barra de progresso com porcentagem durante a análise.
+· Tabuleiro no topo, com botões de início, anterior, play/pausa, próximo e fim.
+· Lista de lances clicável, com classificação e marcação de erros de voz.
+· Gráfico clicável com marcador da posição atual.
+· Comentário com a logomarca do leão e piada sobre os erros de voz.
+· Comandos de voz: próximo, anterior, início, fim, play e parar.
+  O que falta:
+· Testar no celular: barra, navegação e play.
+· Gravar o texto do erro de voz para mostrar a frase falada.
+· Setas no tabuleiro e análise de lances alternativos.
+· Piadas adicionais e mascote próprio, se desejado.
