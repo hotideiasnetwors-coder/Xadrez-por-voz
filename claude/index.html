@@ -975,7 +975,8 @@
               <strong>⚡ Blitz / Rápidas</strong>
               <small>5+3, 10+5 ou Clássicas</small>
             </div>
-            <div class="rf-mode-card" aria-disabled="true" style="opacity:0.55;">
+            <div class="rf-mode-card" role="button" tabindex="0" onclick="mostrarHistorico()"><strong>📈 Histórico</strong><small>Sua evolução nas partidas</small></div>
+          <div class="rf-mode-card" aria-disabled="true" style="opacity:0.55;">
               <strong>★ Desafios Diários</strong>
               <small>Em breve no Safári</small>
             </div>
@@ -1094,6 +1095,7 @@
         else if (cmd === 'voltar resultado') telaResultado();
         else if (cmd === 'nova partida') partida(myColor);
         else if (cmd === 'analise profunda') iniciarAnalise(1200);
+        else if (cmd === 'historico') mostrarHistorico();
         else if (cmd === 'an proximo') irLanceRF(analiseDados ? analiseDados.ply + 1 : 0);
         else if (cmd === 'an anterior') irLanceRF(analiseDados ? analiseDados.ply - 1 : 0);
         else if (cmd === 'an inicio') irLanceRF(0);
@@ -1103,6 +1105,8 @@
       }
       function comandoTelaVoz(t) {
         if (t === 'menu') return 'menu';
+        if (t === 'historico') return 'historico';
+        if (estadoTela === 'historico' && t === 'voltar') return 'menu';
         if (estadoTela === 'inicio') {
           if (/^(campeonato|safari|safari do xadrez)$/.test(t)) return 'campeonato';
           if (/^(jogar livre|jogo livre|livre)$/.test(t)) return 'jogar livre';
@@ -1279,32 +1283,93 @@
           else if (perda < 30) cls = 'Erro ?';
           else cls = 'Erro grave ??';
           acc[m.color].push(Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * perda) - 3.1668)));
-          marcas.push({ san: m.san, cor: m.color, cls });
+          marcas.push({ san: m.san, cor: m.color, cls, perda });
         });
         const precisao = (arr) => arr.length ? (arr.reduce((x, y) => x + y, 0) / arr.length).toFixed(1) : null;
         return { marcas, precisaoW: precisao(acc.w), precisaoB: precisao(acc.b) };
       }
       function registrarErroVoz() {
         const p = game.history().length;
-        if (!errosVozGame.includes(p)) errosVozGame.push(p);
+        errosVozGame.push(p);
       }
       const GLYPH_RF = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙', k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+      const VOZ_REI = { rate: 0.9, pitch: 0.7 };
       function tabuleiroRF(fen, ply) {
-        const cas = [];
-        fen.split(' ')[0].split('/').forEach(ln => { for (const ch of ln) { if (/\d/.test(ch)) { for (let k = 0; k < Number(ch); k++) cas.push(''); } else cas.push(ch); } });
+        const b = [];
+        fen.split(' ')[0].split('/').forEach(ln => { const row = []; for (const ch of ln) { if (/\d/.test(ch)) { for (let k = 0; k < Number(ch); k++) row.push(null); } else row.push(ch); } b.push(row); });
         const ult = ply > 0 ? analiseDados.lances[ply - 1] : null;
         const de = ult ? ult.from : null, para = ult ? ult.to : null;
-        const virar = myColor === 'b';
+        const files = 'abcdefgh';
         let html = '';
-        for (let k = 0; k < 64; k++) {
-          const i = virar ? 63 - k : k;
-          const r = Math.floor(i / 8), c = i % 8;
-          const sq = 'abcdefgh'[c] + (8 - r);
-          const hl = sq === de || sq === para;
-          html += `<div class="rf-sq ${(r + c) % 2 === 0 ? 'cl' : 'es'}${hl ? ' hl' : ''}">${GLYPH_RF[cas[i]] || ''}</div>`;
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const rr = myColor === 'w' ? r : 7 - r, cc = myColor === 'w' ? c : 7 - c;
+            const sqName = files[cc] + (8 - rr);
+            const ch = b[rr][cc];
+            const hl = sqName === de || sqName === para;
+            let inner = '';
+            if (c === 0) inner += `<span class="coord-r">${8 - rr}</span>`;
+            if (r === 7) inner += `<span class="coord-f">${files[cc]}</span>`;
+            if (ch) inner += pieceSVG(ch === ch.toUpperCase() ? 'w' : 'b', ch.toLowerCase());
+            html += `<div class="sq ${(r + c) % 2 === 0 ? 'light' : 'dark'}${hl ? ' last-move' : ''}">${inner}</div>`;
+          }
         }
         return `<div class="rf-tab">${html}</div>`;
       }
+      function comentariosChave(r) {
+        const d = analiseDados;
+        const itens = [];
+        r.marcas.forEach((m, i) => { if (m.cls === 'Brilhante !!') itens.push({ i, ord: 0, txt: 'Brilhante: sacrifício que melhorou a posição. Lance de alto nível.' }); });
+        r.marcas.map((m, i) => ({ m, i })).filter(o => o.m.perda != null && o.m.perda >= 20)
+          .sort((a, b) => b.m.perda - a.m.perda).slice(0, 3).forEach(o => {
+            itens.push({ i: o.i, ord: 1, txt: `${o.m.cls}: perdeu ${o.m.perda.toFixed(0)} pontos de chance de vitória. ${o.m.cls === 'Erro grave ??' ? 'Erro decisivo, vale estudar.' : 'Havia lance melhor.'}` });
+          });
+        const cont = {};
+        (d.errosVoz || []).forEach(k => { cont[k] = (cont[k] || 0) + 1; });
+        Object.keys(cont).forEach(k => { const i = Number(k); if (cont[i] >= 2 && d.lances[i]) itens.push({ i, ord: 2, txt: `Dificuldade de voz: você tentou falar ${cont[i]} vezes neste lance.` }); });
+        (d.tempos || []).forEach((t, i) => { if (t >= 60 && d.lances[i]) itens.push({ i, ord: 3, txt: `Tempo: ${fmtClock(t)} pensando neste lance.` }); });
+        if (!itens.length) return '';
+        itens.sort((a, b) => a.ord - b.ord || a.i - b.i);
+        const linhas = itens.slice(0, 10).map(it => `<div class="rf-com"><button onclick="irLanceRF(${it.i + 1})">${Math.floor(it.i / 2) + 1}${it.i % 2 ? '…' : '.'} ${d.lances[it.i].san}</button><span>${it.txt}</span></div>`).join('');
+        return `<div class="rf-an-com"><div style="font-size:0.8rem;margin:8px 0">Destaques e dificuldades</div>${linhas}</div>`;
+      }
+      function lerHistorico() {
+        try { return JSON.parse(localStorage.getItem(location.pathname + 'historico') || '[]'); } catch (_) { return []; }
+      }
+      function gravarHistorico(arr) {
+        try { localStorage.setItem(location.pathname + 'historico', JSON.stringify(arr.slice(-200))); } catch (_) {}
+      }
+      function registrarHistorico(resultadoTxt) {
+        const arr = lerHistorico();
+        const rec = { id: Date.now(), data: new Date().toISOString(), nivel: NOME_NIVEL[nivel], cor: myColor, resultado: resultadoTxt, lances: game.history().length, erros: errosVozGame.length, precisao: null, tempoMedio: null };
+        arr.push(rec); gravarHistorico(arr); return rec.id;
+      }
+      function atualizarPrecisaoHistorico(id, precisao, tempoMedio) {
+        const arr = lerHistorico(); const r = arr.find(x => x.id === id);
+        if (!r) return;
+        r.precisao = precisao; r.tempoMedio = tempoMedio; gravarHistorico(arr);
+      }
+      function graficoHistorico(pts) {
+        const W = 340, H = 120;
+        if (pts.length < 2) return '<p style="font-size:0.8rem">O gráfico aparece com duas partidas analisadas.</p>';
+        const n = pts.length - 1;
+        const xy = pts.map((p, i) => [(i / n * W).toFixed(1), (H - p.precisao / 100 * H).toFixed(1)].join(',')).join(' ');
+        return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Evolução da precisão"><rect width="${W}" height="${H}" fill="#3a3632"/><polyline fill="none" stroke="#eab308" stroke-width="2" points="${xy}"/></svg>`;
+      }
+      function mostrarHistorico() {
+        const arr = lerHistorico();
+        const rev = arr.slice().reverse();
+        const comPrec = arr.filter(r => r.precisao != null);
+        const media = comPrec.length ? (comPrec.reduce((x, r) => x + r.precisao, 0) / comPrec.length).toFixed(1) : '—';
+        const vit = arr.filter(r => /venc/i.test(r.resultado)).length;
+        const linhas = rev.map(r => `<div class="rf-hist-row"><span>${new Date(r.data).toLocaleDateString('pt-BR')}</span><span>${r.nivel}</span><span>${r.precisao != null ? r.precisao + '%' : '—'}</span><span>⚠️ ${r.erros}</span></div>`).join('') || '<p>Nenhuma partida oficial ainda.</p>';
+        const html = `<h2>📈 Meu histórico</h2>${graficoHistorico(comPrec)}<p style="font-size:0.85rem">Partidas: ${arr.length} • Vitórias: ${vit} • Precisão média: ${media}%</p>${linhas}`;
+        mostrar('historico', html, []);
+        const inner = tela.querySelector('.tela-inner');
+        const bVolta = document.createElement('button'); bVolta.className = 'cta-ghost'; bVolta.textContent = 'Voltar ao menu'; bVolta.onclick = () => acaoTela('menu');
+        inner.appendChild(bVolta);
+      }
+      window.mostrarHistorico = mostrarHistorico;
       function irLanceRF(p) {
         if (!analiseDados) return;
         analiseDados.ply = Math.max(0, Math.min(analiseDados.total - 1, p));
@@ -1334,7 +1399,7 @@
           const rot = i % 2 === 0 ? `${num}. ` : `${num}… `;
           const cls = r && r.marcas[i] ? r.marcas[i].cls : null;
           h += `<button class="${d.ply === i + 1 ? 'on' : ''}" onclick="irLanceRF(${i + 1})">${rot}${m.san} ${cls && simb[cls] ? simb[cls] : ''}</button>`;
-          if (errosSet.has(i + 1)) h += `<span class="rf-erro">⚠️ voz</span>`;
+          if (errosSet.has(i)) h += `<span class="rf-erro">⚠️ voz</span>`;
         });
         return `<div class="rf-lances">${h || '<span>Sem lances.</span>'}</div>`;
       }
@@ -1394,16 +1459,17 @@
         if (!inner || !analiseDados) return;
         if (!document.getElementById('rfAnStyle')) {
           const st = document.createElement('style'); st.id = 'rfAnStyle';
-          st.textContent = '.rf-an-coach{display:flex;gap:10px;align-items:center;margin:8px 0}.rf-an-bub{background:#fff;color:#222;border-radius:14px;padding:10px 12px;text-align:left;font-size:0.9rem;flex:1}.rf-an-card{background:#3a3632;border-radius:12px;padding:6px;margin:8px 0}.rf-an-names,.rf-an-prec{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;margin-top:6px}.rf-an-pbox{background:#f2f2f2;color:#111;border-radius:10px;padding:8px;font-weight:800;font-size:1.3rem}.rf-an-pbox.dim{background:#4a4642;color:#eee}.rf-an-row{display:grid;grid-template-columns:1fr 60px 40px 60px;align-items:center;padding:8px 0;border-bottom:1px solid #3a3632;font-weight:700}.rf-an-k{text-align:left}.rf-an-v{text-align:center;color:#9ad17a}.rf-an-ic{text-align:center}.rf-an-foot{font-size:0.72rem;color:#aaa;margin-top:10px}.rf-an-bar{height:10px;background:#3a3632;border-radius:6px;overflow:hidden;margin:8px 0}.rf-an-bar>div{height:100%;background:#eab308;transition:width .2s}.rf-tab{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,340px);aspect-ratio:1;margin:0 auto;border:3px solid #eab308;border-radius:6px;overflow:hidden}.rf-sq{display:flex;align-items:center;justify-content:center;font-size:clamp(18px,6vw,30px);line-height:1}.rf-sq.cl{background:#e8dcc0;color:#222}.rf-sq.es{background:#8a6a4a;color:#111}.rf-sq.hl{box-shadow:inset 0 0 0 3px #eab308}.rf-nav{display:flex;gap:4px;margin:8px 0}.rf-nav button{flex:1;padding:8px 0;font-size:1.05rem;background:#2a2722;color:#f5f4f0;border:1px solid #eab308;border-radius:10px}.rf-lances{display:flex;flex-wrap:wrap;gap:4px;text-align:left;font-size:0.85rem;margin:8px 0}.rf-lances button{padding:4px 6px;border-radius:8px;border:1px solid #444;background:#1b1a17;color:#eee}.rf-lances button.on{border-color:#eab308;color:#eab308}.rf-erro{color:#ff6b6b;font-size:0.75rem;align-self:center}';
+          st.textContent = '.rf-an-coach{display:flex;gap:10px;align-items:center;margin:8px 0}.rf-an-bub{background:#fff;color:#222;border-radius:14px;padding:10px 12px;text-align:left;font-size:0.9rem;flex:1}.rf-an-card{background:#3a3632;border-radius:12px;padding:6px;margin:8px 0}.rf-an-names,.rf-an-prec{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;margin-top:6px}.rf-an-pbox{background:#f2f2f2;color:#111;border-radius:10px;padding:8px;font-weight:800;font-size:1.3rem}.rf-an-pbox.dim{background:#4a4642;color:#eee}.rf-an-row{display:grid;grid-template-columns:1fr 60px 40px 60px;align-items:center;padding:8px 0;border-bottom:1px solid #3a3632;font-weight:700}.rf-an-k{text-align:left}.rf-an-v{text-align:center;color:#9ad17a}.rf-an-ic{text-align:center}.rf-an-foot{font-size:0.72rem;color:#aaa;margin-top:10px}.rf-an-bar{height:10px;background:#3a3632;border-radius:6px;overflow:hidden;margin:8px 0}.rf-an-bar>div{height:100%;background:#eab308;transition:width .2s}.rf-tab{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,340px);aspect-ratio:1;margin:0 auto;border:3px solid #eab308;border-radius:6px;overflow:hidden}.rf-sq{display:flex;align-items:center;justify-content:center;font-size:clamp(18px,6vw,30px);line-height:1}.rf-sq.cl{background:#e8dcc0;color:#222}.rf-sq.es{background:#8a6a4a;color:#111}.rf-sq.hl{box-shadow:inset 0 0 0 3px #eab308}.rf-nav{display:flex;gap:4px;margin:8px 0}.rf-nav button{flex:1;padding:8px 0;font-size:1.05rem;background:#2a2722;color:#f5f4f0;border:1px solid #eab308;border-radius:10px}.rf-lances{display:flex;flex-wrap:wrap;gap:4px;text-align:left;font-size:0.85rem;margin:8px 0}.rf-lances button{padding:4px 6px;border-radius:8px;border:1px solid #444;background:#1b1a17;color:#eee}.rf-lances button.on{border-color:#eab308;color:#eab308}.rf-erro{color:#ff6b6b;font-size:0.75rem;align-self:center}.rf-tab{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,340px);aspect-ratio:1;margin:0 auto}.rf-tab .sq{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1}.rf-tab .piece-svg{width:88%;height:88%}.rf-com{display:flex;gap:8px;align-items:flex-start;font-size:0.82rem;text-align:left;margin:6px 0}.rf-com button{flex:0 0 auto;padding:3px 6px;border-radius:8px;border:1px solid #eab308;background:#1b1a17;color:#eab308}.rf-hist-row{display:grid;grid-template-columns:1fr 1fr 1fr 0.6fr;font-size:0.82rem;padding:6px 0;border-bottom:1px solid #3a3632;text-align:center}';
           document.head.appendChild(st);
         }
         const d = analiseDados;
         const m = montarCorpoAnalise();
+        const comentarios = m.r ? comentariosChave(m.r) : '';
         const nav = `<div class="rf-nav"><button onclick="irLanceRF(0)">⏮</button><button onclick="irLanceRF(${d.ply - 1})">◀</button><button onclick="alternarPlayRF()">${d.playT ? '⏸' : '▶'}</button><button onclick="irLanceRF(${d.ply + 1})">▶</button><button onclick="irLanceRF(${d.total - 1})">⏭</button></div>`;
         inner.innerHTML = `<h2>📊 Revisão da Partida</h2><p style="font-size:0.85rem">${ultimoResultado}</p>`
+          + `${listaLancesRF(m.r)}`
           + `${tabuleiroRF(d.fens[d.ply], d.ply)}${nav}`
-          + `${m.html}`
-          + `<div style="text-align:left;font-size:0.8rem;margin-top:8px">Lances</div>${listaLancesRF(m.r)}`;
+          + `${m.html}${comentarios}`;
         const bRev = document.createElement('button'); bRev.className = 'cta-primary'; bRev.textContent = '▶ Começar a Revisão'; bRev.onclick = () => acaoTela('revisar');
         inner.appendChild(bRev);
         if (d.pronto && !d.semMotor) {
@@ -1423,7 +1489,7 @@
         const base = new ChessCtor(inicioFEN || undefined);
         const fens = [base.fen()];
         lances.forEach(m => { base.move(m.san); fens.push(base.fen()); });
-        analiseDados = { lances, fens, ev: [], best: [], total: fens.length, feitas: 0, pronto: false, semMotor: false, ms, ply: fens.length - 1, playT: null, errosVoz: errosVozGame.slice() };
+        analiseDados = { lances, fens, ev: [], best: [], total: fens.length, feitas: 0, pronto: false, semMotor: false, ms, ply: fens.length - 1, playT: null, errosVoz: errosVozGame.slice(), tempos: temposLances.slice(), hid: null };
         if (!motor || !lances.length) { analiseDados.pronto = true; analiseDados.semMotor = true; mostrarTelaAnalise(); return; }
         if (!motorAnaliseOuvido) { motor.addEventListener('message', rfAnaliseMsg); motorAnaliseOuvido = true; }
         mostrarTelaAnalise();
@@ -1442,13 +1508,22 @@
           }
           if (tok !== analiseToken) return;
           analiseDados.pronto = true;
+          if (analiseDados.hid) {
+            const rr = classificarAnalise(analiseDados.lances, analiseDados.fens, analiseDados.ev, analiseDados.best);
+            const pr = myColor === 'w' ? rr.precisaoW : rr.precisaoB;
+            const tv = analiseDados.tempos.filter(t => t != null);
+            const tm = tv.length ? Math.round(tv.reduce((x, y) => x + y, 0) / tv.length) : null;
+            atualizarPrecisaoHistorico(analiseDados.hid, pr == null ? null : parseFloat(pr), tm);
+          }
           atualizarCorpoAnalise();
         })();
       }
       function mostrarPosFim(msg) {
         elPosAbandonoMsg.textContent = msg || 'Partida encerrada.';
         elPosAbandono.classList.add('show');
+        const hid = registrarHistorico(msg || 'Partida encerrada.');
         iniciarAnalise();
+        if (analiseDados) analiseDados.hid = hid;
       }
       function abrirRevisor() {
         revisorLances = game.history({ verbose: true }) || [];
@@ -1676,7 +1751,7 @@
           const fala = new SpeechSynthesisUtterance(textoFala);
           const vMasc = escolherVozMasculinaPT();
           if (vMasc) fala.voice = vMasc;
-          fala.lang = 'pt-BR'; fala.rate = 1; fala.pitch = 0.88;
+          fala.lang = 'pt-BR'; fala.rate = VOZ_REI.rate; fala.pitch = VOZ_REI.pitch;
           fala.onend = () => { isSpeaking = false; if (cb) cb(); else maybeStartSTT(); };
           fala.onerror = (ev) => { isSpeaking = false; if (ev && ev.error && ev.error !== 'interrupted' && ev.error !== 'canceled') rfTelemetria('voz TTS falhou'); if (cb) cb(); else maybeStartSTT(); };
           window.speechSynthesis.speak(fala);
@@ -1968,7 +2043,7 @@
       document.getElementById('revResultado').addEventListener('click', () => { sairRevisor(); telaResultado(); });
 
       const DONOS = {
-        claude: ["partidaEmAndamento", "pedirSairMenu", "rfAnaliseMsg", "analisarPosicao", "avaliacaoBranca", "classificarAnalise", "graficoAvaliacao", "chanceVitoria", "registrarErroVoz", "tabuleiroRF", "irLanceRF", "alternarPlayRF", "listaLancesRF", "piadaErroVoz", "mostrarFimTreino", "gravarTempoLance", "eUmSacrificio", "montarCorpoAnalise", "atualizarCorpoAnalise", "mostrarTelaAnalise", "iniciarAnalise", "abrirPopupAbandono", "abrirRevisor", "acaoTela", "anotar", "applyIncrement", "atualizarEstrelasUI", "atualizarTempoFlag", "baixarRegistro", "comandoTelaVoz", "continuarTreino", "escada", "escolherNivel", "fechar", "fmtClock", "incrementoAtual", "limparPendencias", "log", "med", "menu", "mostrar", "mostrarErros", "mostrarNivel", "mostrarPosFim", "onSquareClick", "pararAbandonoVoz", "partida", "registrarResultadoOficial", "renderBoard", "renderClocks", "renderRevisor", "resultado", "revIrPara", "revParar", "revPlay", "sairRevisor", "startClock", "stopClock", "telaResultado", "tempoAcabou", "verErros"],
+        claude: ["partidaEmAndamento", "pedirSairMenu", "rfAnaliseMsg", "analisarPosicao", "avaliacaoBranca", "classificarAnalise", "graficoAvaliacao", "chanceVitoria", "comentariosChave", "lerHistorico", "gravarHistorico", "registrarHistorico", "atualizarPrecisaoHistorico", "graficoHistorico", "mostrarHistorico", "registrarErroVoz", "tabuleiroRF", "irLanceRF", "alternarPlayRF", "listaLancesRF", "piadaErroVoz", "mostrarFimTreino", "gravarTempoLance", "eUmSacrificio", "montarCorpoAnalise", "atualizarCorpoAnalise", "mostrarTelaAnalise", "iniciarAnalise", "abrirPopupAbandono", "abrirRevisor", "acaoTela", "anotar", "applyIncrement", "atualizarEstrelasUI", "atualizarTempoFlag", "baixarRegistro", "comandoTelaVoz", "continuarTreino", "escada", "escolherNivel", "fechar", "fmtClock", "incrementoAtual", "limparPendencias", "log", "med", "menu", "mostrar", "mostrarErros", "mostrarNivel", "mostrarPosFim", "onSquareClick", "pararAbandonoVoz", "partida", "registrarResultadoOficial", "renderBoard", "renderClocks", "renderRevisor", "resultado", "revIrPara", "revParar", "revPlay", "sairRevisor", "startClock", "stopClock", "telaResultado", "tempoAcabou", "verErros"],
         chatgpt: ["normalizePT", "extractSquares", "parseVoice", "speak", "setupSTT", "maybeStartSTT", "stopSTT", "falado", "comandoDeVoz", "handleCommand"],
         gemini: ["rfTelemetria", "frame", "pieceSVG", "setMicUI", "setFeedback", "resolverLogoSrc", "logoRF", "isAndroidUA", "liberarMicOrb", "prepararAnalyserOrb", "lerNivelMicOrb", "iniciarOrbLeve", "pararOrbLeve", "escolherVozMasculinaPT", "rugidoSintetizado", "rugidoLeao", "playBeep", "unlockAudio", "montarLogo"],
         deepseek: ["jogarAdversario", "lanceAleatorio", "scheduleAI", "finishPlayerMove", "avisarFim"],
