@@ -488,6 +488,7 @@
       let whiteSec = 600, blackSec = 600, clockInterval = null;
       let tempoExcedido = false, tempoExcedidoLado = null, tempoExcedidoPerdeu = false;
       let revisorAtivo = false, revisorLances = [], revisorPos = 0, revisorTimer = null;
+      let errosVozGame = [];
       let pendingTreinoTempo = false, treinoTempoTimer = null, temposLances = [], lastLanceAt = null;
       let pendingMenu = false, menuTimer = null, analiseToken = 0, analiseEsperando = null, analiseUltimo = null, motorAnaliseOuvido = false;
 
@@ -1048,7 +1049,7 @@
         }
       }
       function partida(cor) {
-        analiseToken++; analiseDados = null;
+        analiseToken++; analiseDados = null; errosVozGame = [];
         erros = 0; errosLista = []; myColor = cor; contado = false; semRelogio = false;
         tempoExcedido = false; tempoExcedidoLado = null; tempoExcedidoPerdeu = false; relogioIniciado = false;
         limparPendencias(); pararAbandonoVoz();
@@ -1093,6 +1094,12 @@
         else if (cmd === 'voltar resultado') telaResultado();
         else if (cmd === 'nova partida') partida(myColor);
         else if (cmd === 'analise profunda') iniciarAnalise(1200);
+        else if (cmd === 'an proximo') irLanceRF(analiseDados ? analiseDados.ply + 1 : 0);
+        else if (cmd === 'an anterior') irLanceRF(analiseDados ? analiseDados.ply - 1 : 0);
+        else if (cmd === 'an inicio') irLanceRF(0);
+        else if (cmd === 'an fim') irLanceRF(analiseDados ? analiseDados.total - 1 : 0);
+        else if (cmd === 'an play') alternarPlayRF();
+        else if (cmd === 'an parar') { if (analiseDados && analiseDados.playT) alternarPlayRF(); }
       }
       function comandoTelaVoz(t) {
         if (t === 'menu') return 'menu';
@@ -1118,6 +1125,12 @@
           if (/^(comecar |iniciar )?(a )?(revisao|revisar)$/.test(t)) return 'revisar';
           if (/^voltar( ao)? resultado$/.test(t)) return 'voltar resultado';
           if (/^analise profunda$/.test(t)) return 'analise profunda';
+          if (/^(proximo|avancar)$/.test(t)) return 'an proximo';
+          if (/^(anterior|voltar lance)$/.test(t)) return 'an anterior';
+          if (/^inicio$/.test(t)) return 'an inicio';
+          if (/^fim$/.test(t)) return 'an fim';
+          if (/^(play|reproduzir)$/.test(t)) return 'an play';
+          if (/^(parar|pausar)$/.test(t)) return 'an parar';
         }
         if (estadoTela === 'erros' && t === 'voltar') return 'voltar';
         return null;
@@ -1271,7 +1284,71 @@
         const precisao = (arr) => arr.length ? (arr.reduce((x, y) => x + y, 0) / arr.length).toFixed(1) : null;
         return { marcas, precisaoW: precisao(acc.w), precisaoB: precisao(acc.b) };
       }
-      function graficoAvaliacao(ev, cls) {
+      function registrarErroVoz() {
+        const p = game.history().length;
+        if (!errosVozGame.includes(p)) errosVozGame.push(p);
+      }
+      const GLYPH_RF = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙', k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+      function tabuleiroRF(fen, ply) {
+        const cas = [];
+        fen.split(' ')[0].split('/').forEach(ln => { for (const ch of ln) { if (/\d/.test(ch)) { for (let k = 0; k < Number(ch); k++) cas.push(''); } else cas.push(ch); } });
+        const ult = ply > 0 ? analiseDados.lances[ply - 1] : null;
+        const de = ult ? ult.from : null, para = ult ? ult.to : null;
+        const virar = myColor === 'b';
+        let html = '';
+        for (let k = 0; k < 64; k++) {
+          const i = virar ? 63 - k : k;
+          const r = Math.floor(i / 8), c = i % 8;
+          const sq = 'abcdefgh'[c] + (8 - r);
+          const hl = sq === de || sq === para;
+          html += `<div class="rf-sq ${(r + c) % 2 === 0 ? 'cl' : 'es'}${hl ? ' hl' : ''}">${GLYPH_RF[cas[i]] || ''}</div>`;
+        }
+        return `<div class="rf-tab">${html}</div>`;
+      }
+      function irLanceRF(p) {
+        if (!analiseDados) return;
+        analiseDados.ply = Math.max(0, Math.min(analiseDados.total - 1, p));
+        atualizarCorpoAnalise();
+      }
+      window.irLanceRF = irLanceRF;
+      function alternarPlayRF() {
+        if (!analiseDados) return;
+        if (analiseDados.playT) { clearInterval(analiseDados.playT); analiseDados.playT = null; atualizarCorpoAnalise(); return; }
+        if (analiseDados.ply >= analiseDados.total - 1) analiseDados.ply = 0;
+        analiseDados.playT = setInterval(() => {
+          if (!analiseDados || estadoTela !== 'analise' || analiseDados.ply >= analiseDados.total - 1) {
+            if (analiseDados) { clearInterval(analiseDados.playT); analiseDados.playT = null; }
+            atualizarCorpoAnalise(); return;
+          }
+          analiseDados.ply++; atualizarCorpoAnalise();
+        }, 1200);
+        atualizarCorpoAnalise();
+      }
+      function listaLancesRF(r) {
+        const d = analiseDados;
+        const errosSet = new Set(d.errosVoz || []);
+        const simb = { 'Brilhante !!': '‼', 'Melhor ★': '★', 'Excelente !': '!', 'Bom': '👍', 'Imprecisão ?!': '?!', 'Erro ?': '?', 'Erro grave ??': '??' };
+        let h = '';
+        d.lances.forEach((m, i) => {
+          const num = Math.floor(i / 2) + 1;
+          const rot = i % 2 === 0 ? `${num}. ` : `${num}… `;
+          const cls = r && r.marcas[i] ? r.marcas[i].cls : null;
+          h += `<button class="${d.ply === i + 1 ? 'on' : ''}" onclick="irLanceRF(${i + 1})">${rot}${m.san} ${cls && simb[cls] ? simb[cls] : ''}</button>`;
+          if (errosSet.has(i + 1)) h += `<span class="rf-erro">⚠️ voz</span>`;
+        });
+        return `<div class="rf-lances">${h || '<span>Sem lances.</span>'}</div>`;
+      }
+      function piadaErroVoz(qtd) {
+        if (!qtd) return 'Nenhum erro de voz nesta partida. Sua dicção está afiada!';
+        const frases = [
+          'O microfone entendeu "cavalo" como "cavalete". Nem o cavalo concordou com isso.',
+          'Teve "torre" que virou "torto". A torre ficou tonta.',
+          'Alguns lances se perderam na tradução. Até o leão ficou confuso com "Tião".',
+          'O reconhecimento achou que você falava de peão. O bispo foi quem mais reclamou.'
+        ];
+        return `${qtd} erro(s) de voz. ${frases[(qtd - 1) % frases.length]}`;
+      }
+      function graficoAvaliacao(ev, cls, ply) {
         const W = 340, H = 120, n = Math.max(1, ev.length - 1);
         const xy = (i, v) => [(i / n * W).toFixed(1), (H - chanceVitoria(v) / 100 * H).toFixed(1)];
         const pts = ev.map((v, i) => v == null ? null : xy(i, v)).filter(Boolean);
@@ -1283,44 +1360,53 @@
           const [x, y] = xy(i + 1, ev[i + 1]);
           return `<circle cx="${x}" cy="${y}" r="4.5" fill="${cores[c]}" stroke="#222" stroke-width="1"/>`;
         }).join('');
-        return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gráfico de chance de vitória"><rect width="${W}" height="${H}" fill="#3a3632"/><polygon points="${area}" fill="#efefef"/><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="#9a958e" stroke-width="1"/><polyline fill="none" stroke="#bdbdbd" stroke-width="1.5" points="${linha}"/>${bolas}</svg>`;
+        const cx = (ply / n * W).toFixed(1);
+        return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gráfico de chance de vitória" style="cursor:pointer" onclick="irLanceRF(Math.round(event.offsetX / this.getBoundingClientRect().width * ${n}))"><rect width="${W}" height="${H}" fill="#3a3632"/><polygon points="${area}" fill="#efefef"/><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="#9a958e" stroke-width="1"/><polyline fill="none" stroke="#bdbdbd" stroke-width="1.5" points="${linha}"/>${bolas}<line x1="${cx}" y1="0" x2="${cx}" y2="${H}" stroke="#eab308" stroke-width="2"/></svg>`;
       }
       function montarCorpoAnalise() {
         const d = analiseDados;
-        if (!d) return '<p>Sem dados de análise.</p>';
-        if (!d.pronto) return `<p id="rfAnaliseProg">Analisando posição ${Math.min(d.feitas + 1, d.total)} de ${d.total}…</p><p style="font-size:0.8rem">Você pode começar a revisão enquanto isso.</p>`;
+        const pct = Math.round(d.feitas / d.total * 100);
+        const progresso = `<div class="rf-an-bar"><div id="rfAnaliseBarra" style="width:${pct}%"></div></div><p id="rfAnaliseProg">Analisando posição ${Math.min(d.feitas + 1, d.total)} de ${d.total} (${pct}%)</p><p style="font-size:0.8rem">Você pode estudar a partida enquanto isso.</p>`;
+        if (!d.pronto) return { html: progresso, r: null };
         const valid = d.ev.filter(v => v != null).length;
-        if (!valid) return '<p>Análise indisponível: o motor não respondeu nesta partida.</p>';
+        if (!valid) return { html: '<p>Análise indisponível: o motor não respondeu nesta partida.</p>', r: null };
         const r = classificarAnalise(d.lances, d.fens, d.ev, d.best);
         const eu = myColor, bot = myColor === 'w' ? 'b' : 'w';
         const pEu = eu === 'w' ? r.precisaoW : r.precisaoB, pBot = bot === 'w' ? r.precisaoW : r.precisaoB;
         const cont = (cor) => { const o = {}; r.marcas.filter(x => x.cor === cor && x.cls).forEach(x => { o[x.cls] = (o[x.cls] || 0) + 1; }); return o; };
         const ce = cont(eu), cb = cont(bot);
         const linhas = [['Brilhante !!', '‼'], ['Melhor ★', '★'], ['Excelente !', '!'], ['Bom', '👍'], ['Imprecisão ?!', '?!'], ['Erro ?', '?'], ['Erro grave ??', '??']]
-          .map(([k, ic]) => `<div class="rf-an-row"><span class="rf-an-k">${k}</span><span class="rf-an-v">${ce[k] || 0}</span><span class="rf-an-ic">${ic}</span><span class="rf-an-v dim">${cb[k] || 0}</span></div>`).join('');
+          .map(([k, ic]) => `<div class="rf-an-row"><span class="rf-an-k">${k}</span><span class="rf-an-v">${ce[k] || 0}</span><span class="rf-an-ic">${ic}</span><span class="rf-an-v">${cb[k] || 0}</span></div>`).join('');
         const nota = parseFloat(pEu);
         const msg = nota >= 90 ? 'Partida excelente. Sua precisão foi muito alta.' : nota >= 80 ? 'Boa partida. Poucos lances fracos.' : nota >= 70 ? 'Você lutou bem nessa partida. Vale revisar os erros.' : 'Partida difícil. Revise os erros graves para evoluir.';
-        return `<div class="rf-an-coach"><div class="rf-an-av">🧔</div><div class="rf-an-bub">${msg}</div></div>`
-          + `<div class="rf-an-card">${graficoAvaliacao(d.ev, r.marcas.map(x => x.cls))}</div>`
+        const html = `<div class="rf-an-coach">${logoRF(52)}<div class="rf-an-bub"><div>${msg}</div><div style="margin-top:6px;font-size:0.82rem">${piadaErroVoz(d.errosVoz.length)}</div></div></div>`
+          + `<div class="rf-an-card">${graficoAvaliacao(d.ev, r.marcas.map(x => x.cls), d.ply)}</div>`
           + `<div class="rf-an-names"><span>Você</span><span>Computador</span></div>`
           + `<div class="rf-an-prec"><div class="rf-an-pbox">${pEu}%</div><div class="rf-an-pbox dim">${pBot}%</div></div>`
           + `<div class="rf-an-row"><span class="rf-an-k">Precisão</span><span></span><span></span><span></span></div>`
           + linhas
-          + `<p class="rf-an-foot">Chance de vitória por lance (escala Lichess). Profundidade limitada pelo tempo do celular.</p>`;
+          + `<p class="rf-an-foot">Chance de vitória por lance (escala Lichess). Toque no gráfico ou num lance para ir até ele.</p>`;
+        return { html, r };
       }
       function atualizarCorpoAnalise() {
         if (estadoTela !== 'analise' || !tela) return;
         const inner = tela.querySelector('.tela-inner');
-        if (!inner) return;
+        if (!inner || !analiseDados) return;
         if (!document.getElementById('rfAnStyle')) {
           const st = document.createElement('style'); st.id = 'rfAnStyle';
-          st.textContent = '.rf-an-coach{display:flex;gap:10px;align-items:center;margin:8px 0}.rf-an-av{font-size:2.2rem}.rf-an-bub{background:#fff;color:#222;border-radius:14px;padding:10px 12px;text-align:left;font-size:0.9rem;flex:1}.rf-an-card{background:#3a3632;border-radius:12px;padding:6px;margin:8px 0}.rf-an-names,.rf-an-prec{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;margin-top:6px}.rf-an-pbox{background:#f2f2f2;color:#111;border-radius:10px;padding:8px;font-weight:800;font-size:1.3rem}.rf-an-pbox.dim{background:#4a4642;color:#eee}.rf-an-row{display:grid;grid-template-columns:1fr 60px 40px 60px;align-items:center;padding:8px 0;border-bottom:1px solid #3a3632;font-weight:700}.rf-an-k{text-align:left}.rf-an-v{text-align:center;color:#9ad17a}.rf-an-v.dim{color:#9ad17a}.rf-an-ic{text-align:center}.rf-an-foot{font-size:0.72rem;color:#aaa;margin-top:10px}';
+          st.textContent = '.rf-an-coach{display:flex;gap:10px;align-items:center;margin:8px 0}.rf-an-bub{background:#fff;color:#222;border-radius:14px;padding:10px 12px;text-align:left;font-size:0.9rem;flex:1}.rf-an-card{background:#3a3632;border-radius:12px;padding:6px;margin:8px 0}.rf-an-names,.rf-an-prec{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;margin-top:6px}.rf-an-pbox{background:#f2f2f2;color:#111;border-radius:10px;padding:8px;font-weight:800;font-size:1.3rem}.rf-an-pbox.dim{background:#4a4642;color:#eee}.rf-an-row{display:grid;grid-template-columns:1fr 60px 40px 60px;align-items:center;padding:8px 0;border-bottom:1px solid #3a3632;font-weight:700}.rf-an-k{text-align:left}.rf-an-v{text-align:center;color:#9ad17a}.rf-an-ic{text-align:center}.rf-an-foot{font-size:0.72rem;color:#aaa;margin-top:10px}.rf-an-bar{height:10px;background:#3a3632;border-radius:6px;overflow:hidden;margin:8px 0}.rf-an-bar>div{height:100%;background:#eab308;transition:width .2s}.rf-tab{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,340px);aspect-ratio:1;margin:0 auto;border:3px solid #eab308;border-radius:6px;overflow:hidden}.rf-sq{display:flex;align-items:center;justify-content:center;font-size:clamp(18px,6vw,30px);line-height:1}.rf-sq.cl{background:#e8dcc0;color:#222}.rf-sq.es{background:#8a6a4a;color:#111}.rf-sq.hl{box-shadow:inset 0 0 0 3px #eab308}.rf-nav{display:flex;gap:4px;margin:8px 0}.rf-nav button{flex:1;padding:8px 0;font-size:1.05rem;background:#2a2722;color:#f5f4f0;border:1px solid #eab308;border-radius:10px}.rf-lances{display:flex;flex-wrap:wrap;gap:4px;text-align:left;font-size:0.85rem;margin:8px 0}.rf-lances button{padding:4px 6px;border-radius:8px;border:1px solid #444;background:#1b1a17;color:#eee}.rf-lances button.on{border-color:#eab308;color:#eab308}.rf-erro{color:#ff6b6b;font-size:0.75rem;align-self:center}';
           document.head.appendChild(st);
         }
-        inner.innerHTML = `<h2>📊 Revisão da Partida</h2><p style="font-size:0.85rem">${ultimoResultado}</p>${montarCorpoAnalise()}`;
+        const d = analiseDados;
+        const m = montarCorpoAnalise();
+        const nav = `<div class="rf-nav"><button onclick="irLanceRF(0)">⏮</button><button onclick="irLanceRF(${d.ply - 1})">◀</button><button onclick="alternarPlayRF()">${d.playT ? '⏸' : '▶'}</button><button onclick="irLanceRF(${d.ply + 1})">▶</button><button onclick="irLanceRF(${d.total - 1})">⏭</button></div>`;
+        inner.innerHTML = `<h2>📊 Revisão da Partida</h2><p style="font-size:0.85rem">${ultimoResultado}</p>`
+          + `${tabuleiroRF(d.fens[d.ply], d.ply)}${nav}`
+          + `${m.html}`
+          + `<div style="text-align:left;font-size:0.8rem;margin-top:8px">Lances</div>${listaLancesRF(m.r)}`;
         const bRev = document.createElement('button'); bRev.className = 'cta-primary'; bRev.textContent = '▶ Começar a Revisão'; bRev.onclick = () => acaoTela('revisar');
         inner.appendChild(bRev);
-        if (analiseDados && analiseDados.pronto && !analiseDados.semMotor) {
+        if (d.pronto && !d.semMotor) {
           const bProf = document.createElement('button'); bProf.className = 'cta-secondary'; bProf.textContent = '🔬 Análise profunda (mais lenta)'; bProf.onclick = () => acaoTela('analise profunda');
           inner.appendChild(bProf);
         }
@@ -1337,7 +1423,7 @@
         const base = new ChessCtor(inicioFEN || undefined);
         const fens = [base.fen()];
         lances.forEach(m => { base.move(m.san); fens.push(base.fen()); });
-        analiseDados = { lances, fens, ev: [], best: [], total: fens.length, feitas: 0, pronto: false, semMotor: false, ms };
+        analiseDados = { lances, fens, ev: [], best: [], total: fens.length, feitas: 0, pronto: false, semMotor: false, ms, ply: fens.length - 1, playT: null, errosVoz: errosVozGame.slice() };
         if (!motor || !lances.length) { analiseDados.pronto = true; analiseDados.semMotor = true; mostrarTelaAnalise(); return; }
         if (!motorAnaliseOuvido) { motor.addEventListener('message', rfAnaliseMsg); motorAnaliseOuvido = true; }
         mostrarTelaAnalise();
@@ -1348,8 +1434,11 @@
             analiseDados.ev[i] = r ? avaliacaoBranca(fens[i], r.score) : null;
             analiseDados.best[i] = r ? r.best : null;
             analiseDados.feitas = i + 1;
+            const pct = Math.round((i + 1) / analiseDados.total * 100);
+            const bar = document.getElementById('rfAnaliseBarra');
+            if (bar) bar.style.width = pct + '%';
             const p = document.getElementById('rfAnaliseProg');
-            if (p && estadoTela === 'analise') p.textContent = `Analisando posição ${Math.min(i + 2, analiseDados.total)} de ${analiseDados.total}…`;
+            if (p && estadoTela === 'analise') p.textContent = `Analisando posição ${Math.min(i + 2, analiseDados.total)} de ${analiseDados.total} (${pct}%)`;
           }
           if (tok !== analiseToken) return;
           analiseDados.pronto = true;
@@ -1657,23 +1746,23 @@
           setFeedback('Cancelado', 'Lance descartado.', 'warn'); document.getElementById('dbgDecision').textContent = 'CANCELADO'; if (viaVoice) playBeep('err'); return;
         }
         if (res.needsCaptureDestination) {
-          registrarResultado('CAPTURA_SEM_DESTINO — aguardando destino explícito');
+          registrarErroVoz(); registrarResultado('CAPTURA_SEM_DESTINO — aguardando destino explícito');
           playBeep('err');
           setFeedback('Informe a casa de destino', 'No padrão de campeonato, diga a peça, a captura e a casa de destino.', 'warn');
           document.getElementById('dbgDecision').textContent = 'CAPTURA_SEM_DESTINO';
           return;
         }
         if (res.missingCapture) {
-          registrarResultado('SEM_CAPTURA_LEGAL'); playBeep('err');
+          registrarErroVoz(); registrarResultado('SEM_CAPTURA_LEGAL'); playBeep('err');
           setFeedback(`Bloqueado: "${rawPhrase}"`, 'Lance não reconhecido ou captura inválida.', 'err'); document.getElementById('dbgDecision').textContent = 'SEM_CAPTURA'; return;
         }
         if (!res.candidates || !res.candidates.length) {
-          registrarResultado('SEM_CANDIDATOS — verificar transcrição e interpretação'); playBeep('err');
+          registrarErroVoz(); registrarResultado('SEM_CANDIDATOS — verificar transcrição e interpretação'); playBeep('err');
           setFeedback(`Bloqueado: "${rawPhrase}"`, res.isCastle ? 'Roque indisponível nesta posição.' : 'Lance ilegal ou não reconhecido.', 'err'); document.getElementById('dbgDecision').textContent = 'ILEGAL'; return;
         }
         const primary = res.candidates[0];
         if (res.candidates.length > 1) {
-          registrarResultado('AMBIGUO — aguardando esclarecimento');
+          registrarErroVoz(); registrarResultado('AMBIGUO — aguardando esclarecimento');
           limparPendencias();
           playBeep('err');
           if (mode === 'sempre') {
@@ -1834,7 +1923,7 @@
 
       document.getElementById('resetBtn').addEventListener('click', () => {
         clearTimeout(aiTimer); clearTimeout(reserva); stopClock();
-        temposLances = []; lastLanceAt = Date.now();
+        temposLances = []; lastLanceAt = Date.now(); errosVozGame = [];
         semRelogio = false; relogioIniciado = false;
         tempoExcedido = false; tempoExcedidoLado = null; tempoExcedidoPerdeu = false;
         erros = 0; errosLista = []; mostrarErros();
@@ -1879,7 +1968,7 @@
       document.getElementById('revResultado').addEventListener('click', () => { sairRevisor(); telaResultado(); });
 
       const DONOS = {
-        claude: ["partidaEmAndamento", "pedirSairMenu", "rfAnaliseMsg", "analisarPosicao", "avaliacaoBranca", "classificarAnalise", "graficoAvaliacao", "chanceVitoria", "mostrarFimTreino", "gravarTempoLance", "eUmSacrificio", "montarCorpoAnalise", "atualizarCorpoAnalise", "mostrarTelaAnalise", "iniciarAnalise", "abrirPopupAbandono", "abrirRevisor", "acaoTela", "anotar", "applyIncrement", "atualizarEstrelasUI", "atualizarTempoFlag", "baixarRegistro", "comandoTelaVoz", "continuarTreino", "escada", "escolherNivel", "fechar", "fmtClock", "incrementoAtual", "limparPendencias", "log", "med", "menu", "mostrar", "mostrarErros", "mostrarNivel", "mostrarPosFim", "onSquareClick", "pararAbandonoVoz", "partida", "registrarResultadoOficial", "renderBoard", "renderClocks", "renderRevisor", "resultado", "revIrPara", "revParar", "revPlay", "sairRevisor", "startClock", "stopClock", "telaResultado", "tempoAcabou", "verErros"],
+        claude: ["partidaEmAndamento", "pedirSairMenu", "rfAnaliseMsg", "analisarPosicao", "avaliacaoBranca", "classificarAnalise", "graficoAvaliacao", "chanceVitoria", "registrarErroVoz", "tabuleiroRF", "irLanceRF", "alternarPlayRF", "listaLancesRF", "piadaErroVoz", "mostrarFimTreino", "gravarTempoLance", "eUmSacrificio", "montarCorpoAnalise", "atualizarCorpoAnalise", "mostrarTelaAnalise", "iniciarAnalise", "abrirPopupAbandono", "abrirRevisor", "acaoTela", "anotar", "applyIncrement", "atualizarEstrelasUI", "atualizarTempoFlag", "baixarRegistro", "comandoTelaVoz", "continuarTreino", "escada", "escolherNivel", "fechar", "fmtClock", "incrementoAtual", "limparPendencias", "log", "med", "menu", "mostrar", "mostrarErros", "mostrarNivel", "mostrarPosFim", "onSquareClick", "pararAbandonoVoz", "partida", "registrarResultadoOficial", "renderBoard", "renderClocks", "renderRevisor", "resultado", "revIrPara", "revParar", "revPlay", "sairRevisor", "startClock", "stopClock", "telaResultado", "tempoAcabou", "verErros"],
         chatgpt: ["normalizePT", "extractSquares", "parseVoice", "speak", "setupSTT", "maybeStartSTT", "stopSTT", "falado", "comandoDeVoz", "handleCommand"],
         gemini: ["rfTelemetria", "frame", "pieceSVG", "setMicUI", "setFeedback", "resolverLogoSrc", "logoRF", "isAndroidUA", "liberarMicOrb", "prepararAnalyserOrb", "lerNivelMicOrb", "iniciarOrbLeve", "pararOrbLeve", "escolherVozMasculinaPT", "rugidoSintetizado", "rugidoLeao", "playBeep", "unlockAudio", "montarLogo"],
         deepseek: ["jogarAdversario", "lanceAleatorio", "scheduleAI", "finishPlayerMove", "avisarFim"],
